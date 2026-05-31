@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FUTURE//SHOCK — a demo by VOID*</title>
+<style>
+  html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;font-family:"Courier New",monospace;color:#fff;}
+  canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;}
+  #ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;}
+  #scroller{
+    white-space:nowrap;
+    font-size:28px;
+    font-weight:bold;
+    letter-spacing:2px;
+    padding:18px 0;
+    color:#0ff;
+    text-shadow:0 0 8px #0ff, 0 0 24px #08f, 2px 2px 0 #f0f;
+    background:linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,40,0.35) 60%, rgba(0,0,0,0.6) 100%);
+    border-top:1px solid rgba(0,255,255,0.25);
+    border-bottom:1px solid rgba(0,255,255,0.25);
+    transform-origin:center;
+  }
+  #title{
+    position:absolute; left:0; right:0; top:8vh; text-align:center;
+    font-size:11vw; font-weight:900; letter-spacing:0.5vw;
+    color:#fff;
+    text-shadow:
+      0 0 12px #f0f, 0 0 32px #f0f,
+      0 0 4px #fff,
+      6px 6px 0 #06f;
+    opacity:0;
+  }
+  #subtitle{
+    position:absolute; left:0; right:0; top:24vh; text-align:center;
+    font-size:2.2vw; letter-spacing:1.2vw;
+    color:#0ff; text-shadow:0 0 8px #0ff;
+    opacity:0;
+  }
+  #start{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#000; color:#0f0; font-size:24px; cursor:pointer; pointer-events:auto;
+    text-shadow:0 0 8px #0f0;
+  }
+  #start small{display:block;margin-top:12px;color:#0a0;font-size:14px;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="title">FUTURE//SHOCK</div>
+  <div id="subtitle">A  D E M O  B Y  V O I D *</div>
+  <div id="scroller"></div>
+</div>
+<div id="start">
+  &gt; PRESS  TO  START &lt;
+  <small>(audio + fullscreen recommended)</small>
+</div>
+
+<script id="vs" type="x-shader/x-vertex">
+attribute vec2 p;
+void main(){ gl_Position = vec4(p,0.0,1.0); }
+</script>
+
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2  iRes;
+uniform float iTime;
+uniform float iScene;   // 0..N, fractional = transition mix
+uniform float iBeat;    // 0..1 pulsing each beat
+
+// ---------- helpers ----------
+#define PI 3.14159265359
+mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){
+  vec2 i=floor(p), f=fract(p);
+  float a=hash(i), b=hash(i+vec2(1,0)), c=hash(i+vec2(0,1)), d=hash(i+vec2(1,1));
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);
+}
+vec3 palette(float t){
+  return 0.5 + 0.5*cos(6.2831*(vec3(0.0,0.33,0.67)+t));
+}
+
+// ---------- scene 0: starfield + logo bg ----------
+vec3 sceneStars(vec2 uv){
+  vec3 col = vec3(0.0);
+  for(int i=0;i<3;i++){
+    float fi=float(i);
+    float z = fract(iTime*(0.15+fi*0.07));
+    vec2 g = uv * (4.0 + fi*8.0) / (z+0.05);
+    vec2 id = floor(g);
+    vec2 f = fract(g)-0.5;
+    float h = hash(id+fi*17.0);
+    if(h>0.96){
+      float d = length(f);
+      float br = (1.0-z) * smoothstep(0.15,0.0,d);
+      col += br * mix(vec3(0.6,0.8,1.0), vec3(1.0,0.7,1.0), h);
+    }
+  }
+  // nebula
+  float n = noise(uv*1.5 + iTime*0.05)*0.5 + noise(uv*4.0 - iTime*0.03)*0.25;
+  col += pow(n,3.0)*vec3(0.4,0.1,0.6)*0.7;
+  return col;
+}
+
+// ---------- scene 1: classic plasma ----------
+vec3 scenePlasma(vec2 uv){
+  vec2 p = uv * 3.0;
+  float t = iTime*0.8;
+  float v = sin(p.x + t)
+          + sin(p.y*1.3 + t*1.1)
+          + sin((p.x+p.y)*0.7 + t*0.7)
+          + sin(length(p)*2.0 - t*1.3);
+  v *= 0.25;
+  vec3 col = palette(v + iTime*0.05);
+  // scanlines for that CRT vibe
+  col *= 0.85 + 0.15*sin(uv.y*iRes.y*1.5);
+  return col;
+}
+
+// ---------- scene 2: tunnel ----------
+vec3 sceneTunnel(vec2 uv){
+  vec2 p = uv;
+  float a = atan(p.y, p.x);
+  float r = length(p);
+  float u = 0.3/r + iTime*0.8;
+  float v = a/PI + sin(iTime*0.3)*0.2;
+  // checker-ish texture
+  float tex = 0.5 + 0.5*sin(u*8.0)*sin(v*16.0);
+  float glow = 0.4 + 0.6*smoothstep(0.0,1.5,r);
+  vec3 col = palette(u*0.1 + v*0.5) * tex * (1.0-glow*0.5);
+  // bright vortex center
+  col += vec3(1.0,0.7,0.3) * smoothstep(0.5,0.0,r) * (0.6+iBeat*0.6);
+  return col;
+}
+
+// ---------- scene 3: raymarched torus city ----------
+float mapScene(vec3 p){
+  p.xz *= rot(iTime*0.3);
+  p.yz *= rot(iTime*0.2);
+  // repeated boxes
+  vec3 q = p;
+  q.xz = mod(q.xz+1.0, 2.0) - 1.0;
+  vec3 b = abs(q) - vec3(0.35, 1.0 + 0.5*sin(p.x*0.3+iTime), 0.35);
+  float box = length(max(b,0.0)) - 0.05;
+  // central torus
+  vec2 t = vec2(length(p.xz)-1.4, p.y);
+  float tor = length(t) - 0.35;
+  return min(box, tor);
+}
+vec3 sceneRaymarch(vec2 uv){
+  vec3 ro = vec3(0.0, 0.6 + 0.4*sin(iTime*0.4), -3.5);
+  vec3 rd = normalize(vec3(uv, 1.4));
+  rd.xz *= rot(sin(iTime*0.2)*0.4);
+  float t=0.0; float d=0.0;
+  for(int i=0;i<64;i++){
+    vec3 p = ro + rd*t;
+    d = mapScene(p);
+    if(d<0.001 || t>20.0) break;
+    t += d*0.7;
+  }
+  float fog = 1.0/(1.0+t*t*0.05);
+  vec3 col = palette(t*0.1 + iTime*0.1) * fog;
+  col += vec3(1.0,0.4,0.8)*pow(fog,4.0)*iBeat;
+  return col;
+}
+
+// ---------- scene 4: copper bars + bobs ----------
+vec3 sceneBobs(vec2 uv){
+  vec3 col = vec3(0.0);
+  // copper bars
+  for(int i=0;i<6;i++){
+    float fi = float(i);
+    float y = sin(iTime*1.3 + fi*1.1)*0.7;
+    float d = abs(uv.y - y);
+    vec3 c = palette(fi*0.17 + iTime*0.2);
+    col += c * smoothstep(0.12, 0.0, d) * 0.6;
+  }
+  // metaball bobs
+  float m = 0.0;
+  for(int i=0;i<5;i++){
+    float fi=float(i);
+    vec2 bp = vec2(sin(iTime*(0.7+fi*0.13)+fi)*1.1,
+                   cos(iTime*(0.9+fi*0.11)+fi*1.7)*0.7);
+    m += 0.08/(0.02+length(uv-bp));
+  }
+  col += palette(m*0.1 + iTime*0.3) * smoothstep(1.0, 3.0, m);
+  // shiny core where balls overlap
+  col += vec3(1.0)*smoothstep(4.0, 6.0, m);
+  return col;
+}
+
+// ---------- scene dispatcher ----------
+vec3 renderScene(int idx, vec2 uv){
+  if(idx==0) return sceneStars(uv);
+  if(idx==1) return scenePlasma(uv);
+  if(idx==2) return sceneTunnel(uv);
+  if(idx==3) return sceneRaymarch(uv);
+  return sceneBobs(uv);
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*iRes) / iRes.y;
+
+  int a = int(floor(iScene));
+  int b = a+1;
+  float mixT = fract(iScene);
+  // ease the transition
+  float m = smoothstep(0.0,1.0,mixT);
+
+  // wobble during transition
+  vec2 uvA = uv;
+  vec2 uvB = uv;
+  uvA += 0.04*m*vec2(sin(uv.y*20.0+iTime*8.0), cos(uv.x*20.0+iTime*8.0));
+  uvB += 0.04*(1.0-m)*vec2(sin(uv.y*20.0-iTime*8.0), cos(uv.x*20.0-iTime*8.0));
+
+  vec3 ca = renderScene(a, uvA);
+  vec3 cb = renderScene(b, uvB);
+  vec3 col = mix(ca, cb, m);
+
+  // global beat flash
+  col += vec3(0.08,0.04,0.12) * iBeat;
+
+  // vignette
+  float r = length(uv);
+  col *= smoothstep(1.4, 0.3, r);
+
+  // gamma + slight color punch
+  col = pow(col, vec3(0.85));
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+  if(!gl){ document.body.innerHTML = '<h1 style="color:#f0f">WebGL required</h1>'; return; }
+
+  // --- shader build ---
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const vs = compile(gl.VERTEX_SHADER, document.getElementById('vs').textContent);
+  const fs = compile(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+
+  // fullscreen quad
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  const pLoc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(pLoc);
+  gl.vertexAttribPointer(pLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes   = gl.getUniformLocation(prog, 'iRes');
+  const uTime  = gl.getUniformLocation(prog, 'iTime');
+  const uScene = gl.getUniformLocation(prog, 'iScene');
+  const uBeat  = gl.getUniformLocation(prog, 'iBeat');
+
+  // --- DPR-aware resize ---
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width  = Math.floor(innerWidth  * dpr);
+    canvas.height = Math.floor(innerHeight * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+  addEventListener('resize', resize);
+
+  // --- scene timeline (seconds): 0 stars, 1 plasma, 2 tunnel, 3 raymarch, 4 bobs ---
+  // transitions are 1.5s crossfades using fractional iScene
+  const timeline = [
+    { scene: 0, dur: 8  },  // intro / starfield + title
+    { scene: 1, dur: 12 },  // plasma
+    { scene: 2, dur: 14 },  // tunnel
+    { scene: 3, dur: 16 },  // raymarched
+    { scene: 4, dur: 14 },  // bobs / copper
+    { scene: 0, dur: 10 },  // outro back to stars
+  ];
+  const TRANSITION = 1.5;
+
+  const sceneAt = (t) => {
+    let acc = 0;
+    for(let i=0;i<timeline.length;i++){
+      const seg = timeline[i];
+      if(t < acc + seg.dur){
+        const local = t - acc;
+        const tailStart = seg.dur - TRANSITION;
+        if(i < timeline.length - 1 && local > tailStart){
+          const f = (local - tailStart) / TRANSITION;
+          return seg.scene + (timeline[i+1].scene - seg.scene)*f + (timeline[i+1].scene > seg.scene ? 0 : 0);
+          // (we just produce a fractional iScene; shader mixes between floor and floor+1)
+        }
+        return seg.scene;
+      }
+      acc += seg.dur;
+    }
+    return timeline[timeline.length-1].scene;
+  };
+  // Note: the shader always mixes idx -> idx+1. For our pattern (scenes increase then go back to 0),
+  // we make sure to return fractional values only when next scene == current+1. For the wrap to 0
+  // at the end, we hold on the final scene.
+  const sceneAtSafe = (t) => {
+    let acc = 0;
+    for(let i=0;i<timeline.length;i++){
+      const seg = timeline[i];
+      if(t < acc + seg.dur){
+        const local = t - acc;
+        const tailStart = seg.dur - TRANSITION;
+        const next = timeline[i+1];
+        if(next && local > tailStart && next.scene === seg.scene + 1){
+          const f = (local - tailStart) / TRANSITION;
+          return seg.scene + f;
+        }
+        return seg.scene;
+      }
+      acc += seg.dur;
+    }
+    return timeline[timeline.length-1].scene;
+  };
+  const totalDur = timeline.reduce((a,s)=>a+s.dur, 0);
+
+  // --- audio: tiny synth (kick + bass + lead arp) ---
+  let audioStarted = false;
+  let audioCtx, masterGain, startTime;
+  const BPM = 132;
+  const beatDur = 60 / BPM;
+
+  function note(freq, t, dur, type='square', gain=0.18){
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function kick(t){
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.frequency.setValueAtTime(160, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(0.6, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + 0.2);
+  }
+  function hat(t){
+    const bufSize = 0.05 * audioCtx.sampleRate | 0;
+    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<bufSize;i++) d[i] = (Math.random()*2-1) * (1 - i/bufSize);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const g = audioCtx.createGain(); g.gain.value = 0.08;
+    src.connect(g); g.connect(masterGain);
+    src.start(t);
+  }
+  function scheduleAudio(){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.5;
+    masterGain.connect(audioCtx.destination);
+    startTime = audioCtx.currentTime + 0.1;
+
+    // minor pentatonic-ish arp: A C D E G (one octave)
+    const scale = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+    const bassNotes = [55, 55, 73.42, 65.41]; // A1, A1, D2, C2
+
+    const totalBeats = Math.ceil(totalDur / beatDur) + 8;
+    for(let b=0; b<totalBeats; b++){
+      const t = startTime + b*beatDur;
+      // kick on every beat
+      kick(t);
+      // hat on off-beats
+      hat(t + beatDur*0.5);
+      // bass every beat, slow chord change every 4 beats
+      const bn = bassNotes[Math.floor(b/4) % bassNotes.length];
+      note(bn, t, beatDur*0.9, 'sawtooth', 0.12);
+      // arp 4 per beat
+      for(let a=0;a<4;a++){
+        const noteFreq = scale[(b*4 + a) % scale.length];
+        note(noteFreq, t + a*beatDur/4, beatDur/4*0.9, 'square', 0.05);
+      }
+      // lead phrase every 8 beats
+      if(b%8 === 0){
+        const lead = [scale[4], scale[5], scale[6], scale[5]];
+        for(let i=0;i<lead.length;i++){
+          note(lead[i]*2, t + i*beatDur*0.5, beatDur*0.45, 'triangle', 0.07);
+        }
+      }
+    }
+  }
+
+  // --- scroller text ---
+  const scrollerEl = document.getElementById('scroller');
+  const greetText =
+    "  *** FUTURE//SHOCK  -  A DEMO BY  V O I D *  -  PREMIERED AT ASSEMBLY '99  ***   " +
+    "GREETINGS FLY OUT TO:  FUTURE CREW  -  FAIRLIGHT  -  TPOLM  -  HALCYON  -  COMPLEX  -  CNCD  -  ORANGE  -  KOLOR  -  PULSE  -  MFX  -  ANDROMEDA  -  PURPLE  -  HAUJOBB  -  MATRIX  -  STELLAR  -  EMBASSY  -  EPSILON   " +
+    "  CODE: ZEROCOOL   GFX: PIXELQUEEN   MUZAK: ADLIB_FREAK   ADDITIONAL CODE: VECTORDUDE   " +
+    "  THIS DEMO WAS HAND-CRAFTED IN A SINGLE WEEKEND, FUELED BY JOLT COLA AND ONE (1) DEFROSTED PIZZA.  " +
+    "  THE OLD SCHOOL IS THE NEW SCHOOL.  REMEMBER WHEN MEGABYTES MEANT SOMETHING?  WE DO.  " +
+    "  SHOUTS TO EVERYONE IN THE PARTY HALL TONIGHT  -  KEEP THE SCENE ALIVE  -  SEE YOU AT THE NEXT COMPO  -  " +
+    "  WRAPPING UP NOW... PRESS SPACE FOR FULLSCREEN, R TO RESTART.   ";
+  scrollerEl.textContent = greetText.repeat(2);
+
+  // animate scroller via transform
+  let scrollerX = window.innerWidth;
+  let scrollerW = 0;
+  function layoutScroller(){
+    // measure width once font loaded
+    scrollerEl.style.transform = 'translateX(0)';
+    scrollerW = scrollerEl.scrollWidth;
+    scrollerX = window.innerWidth;
+  }
+  setTimeout(layoutScroller, 50);
+  addEventListener('resize', layoutScroller);
+
+  // --- title/subtitle fade-in/out ---
+  const titleEl = document.getElementById('title');
+  const subEl   = document.getElementById('subtitle');
+
+  // --- main loop ---
+  let t0 = 0;
+  function frame(now){
+    if(!t0) t0 = now;
+    const t = (now - t0)/1000;
+    const sceneIdx = sceneAtSafe(t);
+
+    // beat pulse 0..1 (kick envelope)
+    const phase = (t / beatDur) % 1;
+    const beat = Math.max(0, 1 - phase) * Math.max(0, 1 - phase);
+
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, t);
+    gl.uniform1f(uScene, sceneIdx);
+    gl.uniform1f(uBeat, beat);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // scroller scroll (~ pixels per second, sync-ish to bpm)
+    const speed = 180;
+    scrollerX -= speed * (1/60);
+    if(scrollerW && scrollerX < -scrollerW/2) scrollerX = window.innerWidth;
+    scrollerEl.style.transform = `translateX(${scrollerX}px) scaleY(${1 + 0.06*Math.sin(t*4)})`;
+
+    // title fade: visible 0-7s, also flash at outro
+    let tOpacity = 0, sOpacity = 0;
+    if(t < 7){
+      tOpacity = Math.min(1, t/1.2) * (1 - Math.max(0, (t-5)/2));
+      sOpacity = Math.min(1, Math.max(0,(t-0.8))/1.2) * (1 - Math.max(0, (t-5.5)/1.5));
+    }
+    // outro re-show
+    const outroStart = totalDur - 10;
+    if(t > outroStart){
+      const ot = t - outroStart;
+      tOpacity = Math.max(tOpacity, Math.min(1, ot/1.5) * (1 - Math.max(0,(ot-7)/3)));
+      sOpacity = Math.max(sOpacity, Math.min(1, Math.max(0,ot-0.8)/1.5) * (1 - Math.max(0,(ot-7)/3)));
+    }
+    titleEl.style.opacity = tOpacity;
+    subEl.style.opacity = sOpacity;
+    // gentle title wobble on the beat
+    titleEl.style.transform = `scale(${1 + beat*0.04})`;
+
+    requestAnimationFrame(frame);
+  }
+
+  // --- start handler ---
+  const startEl = document.getElementById('start');
+  function begin(){
+    startEl.remove();
+    resize();
+    layoutScroller();
+    try { scheduleAudio(); audioStarted = true; } catch(e){ console.warn('audio failed', e); }
+    requestAnimationFrame(frame);
+  }
+  startEl.addEventListener('click', begin);
+  addEventListener('keydown', (e) => {
+    if(!audioStarted && (e.key === ' ' || e.key === 'Enter')) { begin(); return; }
+    if(e.key === ' '){
+      if(!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+    if(e.key.toLowerCase() === 'r'){ t0 = 0; }
+  });
+})();
+</script>
+</body>
+</html>
