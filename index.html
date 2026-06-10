@@ -1,77 +1,212 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RESONANCE — Assembly 2030</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Space+Grotesk:wght@300;500&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --cyan:#27f0ff; --mag:#ff2bd6; --amber:#ffb347; --ink:#02040a;
-  }
-  *{margin:0;padding:0;box-sizing:border-box}
-  html,body{height:100%;background:var(--ink);overflow:hidden;cursor:default}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RESONANCE — Assembly 2030</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Space+Grotesk:wght@300;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --cyan: #27f0ff;
+      --mag: #ff2bd6;
+      --amber: #ffb347;
+      --ink: #02040a;
+    }
 
-  /* ---------- overlay text ---------- */
-  #captions{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    pointer-events:none;text-align:center;padding:0 6vw;z-index:5}
-  .cap{font-family:'Syncopate',sans-serif;font-weight:700;color:#eaf6ff;
-    letter-spacing:.45em;text-transform:uppercase;font-size:clamp(15px,3.2vw,44px);
-    opacity:0;transform:scale(1.06);filter:blur(10px);
-    transition:opacity .9s ease,transform 1.4s cubic-bezier(.16,1,.3,1),filter .9s ease;
-    text-shadow:0 0 18px rgba(39,240,255,.55),0 0 60px rgba(255,43,214,.35)}
-  .cap.small{font-family:'Space Grotesk',sans-serif;font-weight:300;letter-spacing:.6em;
-    font-size:clamp(10px,1.4vw,17px);color:#9fd9e8}
-  .cap.show{opacity:1;transform:scale(1);filter:blur(0)}
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
 
-  /* ---------- start / end screens ---------- */
-  #start,#end{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:26px;background:radial-gradient(120% 120% at 50% 110%,#0a1430 0%,#02040a 60%);
-    transition:opacity .8s ease}
-  #start h1,#end h1{font-family:'Syncopate',sans-serif;font-weight:700;color:#eaf6ff;
-    font-size:clamp(26px,6vw,76px);letter-spacing:.32em;text-indent:.32em;
-    text-shadow:0 0 24px rgba(39,240,255,.6),0 0 90px rgba(255,43,214,.4)}
-  .sub{font-family:'Space Grotesk',sans-serif;font-weight:300;color:#7fb8c9;
-    letter-spacing:.55em;text-indent:.55em;font-size:clamp(10px,1.5vw,15px);text-transform:uppercase}
-  #startBtn{pointer-events:auto;cursor:pointer;margin-top:14px;background:none;
-    font-family:'Space Grotesk',sans-serif;letter-spacing:.5em;text-indent:.5em;font-size:13px;
-    color:var(--cyan);border:1px solid rgba(39,240,255,.45);padding:16px 34px;text-transform:uppercase;
-    transition:all .3s;animation:pulse 2.2s infinite}
-  #startBtn:hover{background:rgba(39,240,255,.12);box-shadow:0 0 30px rgba(39,240,255,.35)}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(39,240,255,0)}50%{box-shadow:0 0 26px rgba(39,240,255,.35)}}
-  .hint{font-family:'Space Grotesk',sans-serif;font-size:11px;color:#3d6273;letter-spacing:.3em}
-  #end{opacity:0;pointer-events:none}
-  #end.show{opacity:1;pointer-events:auto}
-  .hidden{opacity:0 !important;pointer-events:none !important}
+    html,
+    body {
+      height: 100%;
+      background: var(--ink);
+      overflow: hidden;
+      cursor: default
+    }
 
-  #bar{position:fixed;left:0;bottom:0;height:2px;width:0%;z-index:6;
-    background:linear-gradient(90deg,var(--cyan),var(--mag));opacity:.65}
-  @media (prefers-reduced-motion:reduce){ #startBtn{animation:none} }
-</style>
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block
+    }
+
+    /* ---------- overlay text ---------- */
+    #captions {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 0 6vw;
+      z-index: 5
+    }
+
+    .cap {
+      font-family: 'Syncopate', sans-serif;
+      font-weight: 700;
+      color: #eaf6ff;
+      letter-spacing: .45em;
+      text-transform: uppercase;
+      font-size: clamp(15px, 3.2vw, 44px);
+      opacity: 0;
+      transform: scale(1.06);
+      filter: blur(10px);
+      transition: opacity .9s ease, transform 1.4s cubic-bezier(.16, 1, .3, 1), filter .9s ease;
+      text-shadow: 0 0 18px rgba(39, 240, 255, .55), 0 0 60px rgba(255, 43, 214, .35)
+    }
+
+    .cap.small {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 300;
+      letter-spacing: .6em;
+      font-size: clamp(10px, 1.4vw, 17px);
+      color: #9fd9e8
+    }
+
+    .cap.show {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0)
+    }
+
+    /* ---------- start / end screens ---------- */
+    #start,
+    #end {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      background: radial-gradient(120% 120% at 50% 110%, #0a1430 0%, #02040a 60%);
+      transition: opacity .8s ease
+    }
+
+    #start h1,
+    #end h1 {
+      font-family: 'Syncopate', sans-serif;
+      font-weight: 700;
+      color: #eaf6ff;
+      font-size: clamp(26px, 6vw, 76px);
+      letter-spacing: .32em;
+      text-indent: .32em;
+      text-shadow: 0 0 24px rgba(39, 240, 255, .6), 0 0 90px rgba(255, 43, 214, .4)
+    }
+
+    .sub {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 300;
+      color: #7fb8c9;
+      letter-spacing: .55em;
+      text-indent: .55em;
+      font-size: clamp(10px, 1.5vw, 15px);
+      text-transform: uppercase
+    }
+
+    #startBtn {
+      pointer-events: auto;
+      cursor: pointer;
+      margin-top: 14px;
+      background: none;
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: .5em;
+      text-indent: .5em;
+      font-size: 13px;
+      color: var(--cyan);
+      border: 1px solid rgba(39, 240, 255, .45);
+      padding: 16px 34px;
+      text-transform: uppercase;
+      transition: all .3s;
+      animation: pulse 2.2s infinite
+    }
+
+    #startBtn:hover {
+      background: rgba(39, 240, 255, .12);
+      box-shadow: 0 0 30px rgba(39, 240, 255, .35)
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 rgba(39, 240, 255, 0)
+      }
+
+      50% {
+        box-shadow: 0 0 26px rgba(39, 240, 255, .35)
+      }
+    }
+
+    .hint {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11px;
+      color: #3d6273;
+      letter-spacing: .3em
+    }
+
+    #end {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    #end.show {
+      opacity: 1;
+      pointer-events: auto
+    }
+
+    .hidden {
+      opacity: 0 !important;
+      pointer-events: none !important
+    }
+
+    #bar {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      width: 0%;
+      z-index: 6;
+      background: linear-gradient(90deg, var(--cyan), var(--mag));
+      opacity: .65
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      #startBtn {
+        animation: none
+      }
+    }
+  </style>
 </head>
+
 <body>
-<canvas id="gl"></canvas>
-<div id="captions"><div class="cap" id="capEl"></div></div>
-<div id="bar"></div>
+  <canvas id="gl"></canvas>
+  <div id="captions">
+    <div class="cap" id="capEl"></div>
+  </div>
+  <div id="bar"></div>
 
-<div id="start">
-  <div class="sub">claude &nbsp;//&nbsp; presents</div>
-  <h1>RESONANCE</h1>
-  <div class="sub">a real-time audiovisual demo &nbsp;·&nbsp; assembly 2030</div>
-  <button id="startBtn" type="button">▶&nbsp; run demo</button>
-  <div class="hint">headphones recommended · F for fullscreen · ESC to exit</div>
-</div>
+  <div id="start">
+    <div class="sub">claude &nbsp;//&nbsp; presents</div>
+    <h1>RESONANCE</h1>
+    <div class="sub">a real-time audiovisual demo &nbsp;·&nbsp; assembly 2030</div>
+    <button id="startBtn" type="button">▶&nbsp; run demo</button>
+    <div class="hint">headphones recommended · F for fullscreen · ESC to exit</div>
+  </div>
 
-<div id="end">
-  <div class="sub">that was</div>
-  <h1>RESONANCE</h1>
-  <div class="sub">code · graphics · music — claude / anthropic</div>
-  <button id="replayBtn" onclick="location.reload()" style="pointer-events:auto;cursor:pointer;background:none;font-family:'Space Grotesk',sans-serif;letter-spacing:.5em;text-indent:.5em;font-size:13px;color:#27f0ff;border:1px solid rgba(39,240,255,.45);padding:16px 34px;text-transform:uppercase">↻&nbsp; run again</button>
-</div>
-
-<script id="fs" type="x-shader/x-fragment">#version 300 es
+  <script id="fs" type="x-shader/x-fragment">#version 300 es
 precision highp float;
 uniform vec2  uRes;
 uniform float uTime;    // demo seconds
@@ -323,352 +458,355 @@ void main(){
 }
 </script>
 
-<script>
-'use strict';
-/* =====================================================================
-   RESONANCE — a 2-minute realtime audiovisual demo · Assembly 2030
-   one file · WebGL2 raymarching + procedural Web Audio soundtrack
-   ===================================================================== */
+  <script>
+    'use strict';
+    /* =====================================================================
+       RESONANCE — a 2-minute realtime audiovisual demo · Assembly 2030
+       one file · WebGL2 raymarching + procedural Web Audio soundtrack
+       ===================================================================== */
 
-const DUR = 120;                 // seconds
-const BPM = 128, SPB = 60/BPM, SIX = SPB/4, BAR = SPB*4;
+    const DUR = 120;                 // seconds
+    const BPM = 128, SPB = 60 / BPM, SIX = SPB / 4, BAR = SPB * 4;
 
-/* ---------------- WebGL ---------------- */
-const canvas = document.getElementById('gl');
-const gl = canvas.getContext('webgl2', {antialias:false, alpha:false});
-if(!gl){ document.getElementById('start').innerHTML =
-  '<h1 style="font-size:24px">WebGL2 required</h1><div class="sub">please use a modern browser</div>'; }
+    /* ---------------- WebGL ---------------- */
+    const canvas = document.getElementById('gl');
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+    if (!gl) {
+      document.getElementById('start').innerHTML =
+      '<h1 style="font-size:24px">WebGL2 required</h1><div class="sub">please use a modern browser</div>';
+    }
 
-let prog, uni = {};
-function compile(type, src){
-  const s = gl.createShader(type);
-  gl.shaderSource(s, src); gl.compileShader(s);
-  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-    throw new Error(gl.getShaderInfoLog(s));
-  return s;
-}
-function initGL(){
-  const vsSrc = `#version 300 es
+    let prog, uni = {};
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    function initGL() {
+      const vsSrc = `#version 300 es
   void main(){
     vec2 p = vec2((gl_VertexID<<1 & 2), (gl_VertexID & 2));
     gl_Position = vec4(p*2.0-1.0, 0.0, 1.0);
   }`;
-  const fsSrc = document.getElementById('fs').textContent;
-  prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
-  gl.linkProgram(prog);
-  if(!gl.getProgramParameter(prog, gl.LINK_STATUS))
-    throw new Error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
-  for(const n of ['uRes','uTime','uKick','uEnergy','uBeat','uFlash'])
-    uni[n] = gl.getUniformLocation(prog, n);
-}
-function resize(){
-  const dpr = Math.min(window.devicePixelRatio||1, 1.5);
-  const w = Math.floor(innerWidth*dpr), h = Math.floor(innerHeight*dpr);
-  if(canvas.width!==w || canvas.height!==h){
-    canvas.width=w; canvas.height=h; gl.viewport(0,0,w,h);
-  }
-}
-addEventListener('resize', resize);
+      const fsSrc = document.getElementById('fs').textContent;
+      prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+        throw new Error(gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
+      for (const n of ['uRes', 'uTime', 'uKick', 'uEnergy', 'uBeat', 'uFlash'])
+        uni[n] = gl.getUniformLocation(prog, n);
+    }
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = Math.floor(innerWidth * dpr), h = Math.floor(innerHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h);
+      }
+    }
+    addEventListener('resize', resize);
 
-/* ---------------- Audio ---------------- */
-let ctx, master, delaySend, verbSend, noiseBuf, t0=0, running=false;
+    /* ---------------- Audio ---------------- */
+    let ctx, master, delaySend, verbSend, noiseBuf, t0 = 0, running = false;
 
-const midi2f = m => 440*Math.pow(2,(m-69)/12);
-// Am7 · Fmaj7 · Cmaj7 · G  — pads / arp tones / bass roots
-const CHORDS = [[57,60,64,67],[53,57,60,64],[60,64,67,71],[55,59,62,67]];
-const ROOTS  = [33,29,36,31];
+    const midi2f = m => 440 * Math.pow(2, (m - 69) / 12);
+    // Am7 · Fmaj7 · Cmaj7 · G  — pads / arp tones / bass roots
+    const CHORDS = [[57, 60, 64, 67], [53, 57, 60, 64], [60, 64, 67, 71], [55, 59, 62, 67]];
+    const ROOTS = [33, 29, 36, 31];
 
-function makeNoise(){
-  const b = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
-  const d = b.getChannelData(0);
-  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
-  return b;
-}
-function makeImpulse(sec, decay){
-  const len = ctx.sampleRate*sec;
-  const b = ctx.createBuffer(2, len, ctx.sampleRate);
-  for(let ch=0; ch<2; ch++){
-    const d=b.getChannelData(ch);
-    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len, decay);
-  }
-  return b;
-}
-function initAudio(){
-  ctx = new (window.AudioContext||window.webkitAudioContext)();
-  noiseBuf = makeNoise();
-  master = ctx.createGain(); master.gain.value=.9;
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value=-14; comp.ratio.value=4; comp.attack.value=.004; comp.release.value=.18;
-  master.connect(comp); comp.connect(ctx.destination);
+    function makeNoise() {
+      const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return b;
+    }
+    function makeImpulse(sec, decay) {
+      const len = ctx.sampleRate * sec;
+      const b = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = b.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+      return b;
+    }
+    function initAudio() {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      noiseBuf = makeNoise();
+      master = ctx.createGain(); master.gain.value = .9;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .18;
+      master.connect(comp); comp.connect(ctx.destination);
 
-  // dotted-eighth ping-pong-ish delay
-  delaySend = ctx.createGain(); delaySend.gain.value=1;
-  const dl = ctx.createDelay(1); dl.delayTime.value=SIX*3;
-  const fb = ctx.createGain(); fb.gain.value=.42;
-  const df = ctx.createBiquadFilter(); df.type='lowpass'; df.frequency.value=3200;
-  delaySend.connect(dl); dl.connect(df); df.connect(fb); fb.connect(dl);
-  df.connect(master);
+      // dotted-eighth ping-pong-ish delay
+      delaySend = ctx.createGain(); delaySend.gain.value = 1;
+      const dl = ctx.createDelay(1); dl.delayTime.value = SIX * 3;
+      const fb = ctx.createGain(); fb.gain.value = .42;
+      const df = ctx.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 3200;
+      delaySend.connect(dl); dl.connect(df); df.connect(fb); fb.connect(dl);
+      df.connect(master);
 
-  // reverb
-  verbSend = ctx.createGain(); verbSend.gain.value=1;
-  const cv = ctx.createConvolver(); cv.buffer = makeImpulse(2.4, 3.2);
-  const vg = ctx.createGain(); vg.gain.value=.35;
-  verbSend.connect(cv); cv.connect(vg); vg.connect(master);
-}
+      // reverb
+      verbSend = ctx.createGain(); verbSend.gain.value = 1;
+      const cv = ctx.createConvolver(); cv.buffer = makeImpulse(2.4, 3.2);
+      const vg = ctx.createGain(); vg.gain.value = .35;
+      verbSend.connect(cv); cv.connect(vg); vg.connect(master);
+    }
 
-/* ---- instruments ---- */
-function kick(t){
-  const o=ctx.createOscillator(), g=ctx.createGain();
-  o.frequency.setValueAtTime(160,t);
-  o.frequency.exponentialRampToValueAtTime(42,t+.11);
-  g.gain.setValueAtTime(1.0,t);
-  g.gain.exponentialRampToValueAtTime(.001,t+.42);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t+.45);
-  const n=ctx.createBufferSource(); n.buffer=noiseBuf;
-  const hf=ctx.createBiquadFilter(); hf.type='highpass'; hf.frequency.value=2500;
-  const ng=ctx.createGain();
-  ng.gain.setValueAtTime(.35,t); ng.gain.exponentialRampToValueAtTime(.001,t+.02);
-  n.connect(hf); hf.connect(ng); ng.connect(master); n.start(t); n.stop(t+.03);
-}
-function hat(t, open){
-  const n=ctx.createBufferSource(); n.buffer=noiseBuf;
-  n.playbackRate.value=1.4;
-  const f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=8200;
-  const g=ctx.createGain();
-  const len = open? .22 : .045;
-  g.gain.setValueAtTime(open? .16:.11, t);
-  g.gain.exponentialRampToValueAtTime(.001, t+len);
-  n.connect(f); f.connect(g); g.connect(master); n.start(t); n.stop(t+len+.01);
-}
-function clap(t){
-  for(let i=0;i<3;i++){
-    const n=ctx.createBufferSource(); n.buffer=noiseBuf;
-    const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1900; f.Q.value=1.1;
-    const g=ctx.createGain();
-    const tt=t+i*.011;
-    g.gain.setValueAtTime(i<2? .18:.3, tt);
-    g.gain.exponentialRampToValueAtTime(.001, tt+(i<2? .03:.22));
-    n.connect(f); f.connect(g); g.connect(master);
-    const v=ctx.createGain(); v.gain.value=.5; g.connect(v); v.connect(verbSend);
-    n.start(tt); n.stop(tt+.3);
-  }
-}
-function bass(t, midi){
-  const o=ctx.createOscillator(); o.type='sawtooth';
-  o.frequency.value=midi2f(midi);
-  const o2=ctx.createOscillator(); o2.type='square';
-  o2.frequency.value=midi2f(midi-12);
-  const f=ctx.createBiquadFilter(); f.type='lowpass'; f.Q.value=6;
-  f.frequency.setValueAtTime(950,t);
-  f.frequency.exponentialRampToValueAtTime(130,t+.20);
-  const g=ctx.createGain();
-  g.gain.setValueAtTime(.0001,t);
-  g.gain.exponentialRampToValueAtTime(.23,t+.006);
-  g.gain.exponentialRampToValueAtTime(.001,t+.24);
-  o.connect(f); o2.connect(f); f.connect(g); g.connect(master);
-  o.start(t); o2.start(t); o.stop(t+.26); o2.stop(t+.26);
-}
-function arp(t, midi, vel){
-  const o=ctx.createOscillator(); o.type='sawtooth';
-  o.frequency.value=midi2f(midi);
-  const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=2600+vel*3500; f.Q.value=3;
-  const g=ctx.createGain();
-  g.gain.setValueAtTime(.0001,t);
-  g.gain.exponentialRampToValueAtTime(.06*vel+.025,t+.004);
-  g.gain.exponentialRampToValueAtTime(.001,t+.17);
-  o.connect(f); f.connect(g); g.connect(master);
-  const s=ctx.createGain(); s.gain.value=.55; g.connect(s); s.connect(delaySend);
-  o.start(t); o.stop(t+.2);
-}
-function pad(t, midis, len, vol){
-  for(const m of midis){
-    for(const det of [-5,5]){
-      const o=ctx.createOscillator(); o.type='sawtooth';
-      o.frequency.value=midi2f(m); o.detune.value=det;
-      const f=ctx.createBiquadFilter(); f.type='lowpass';
-      f.frequency.setValueAtTime(420,t);
-      f.frequency.linearRampToValueAtTime(900,t+len*.6);
-      f.frequency.linearRampToValueAtTime(420,t+len);
-      const g=ctx.createGain();
-      g.gain.setValueAtTime(.0001,t);
-      g.gain.linearRampToValueAtTime(vol/midis.length,t+.5);
-      g.gain.setValueAtTime(vol/midis.length,t+len-.6);
-      g.gain.linearRampToValueAtTime(.0001,t+len);
+    /* ---- instruments ---- */
+    function kick(t) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(160, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + .11);
+      g.gain.setValueAtTime(1.0, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + .42);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + .45);
+      const n = ctx.createBufferSource(); n.buffer = noiseBuf;
+      const hf = ctx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 2500;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(.35, t); ng.gain.exponentialRampToValueAtTime(.001, t + .02);
+      n.connect(hf); hf.connect(ng); ng.connect(master); n.start(t); n.stop(t + .03);
+    }
+    function hat(t, open) {
+      const n = ctx.createBufferSource(); n.buffer = noiseBuf;
+      n.playbackRate.value = 1.4;
+      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 8200;
+      const g = ctx.createGain();
+      const len = open ? .22 : .045;
+      g.gain.setValueAtTime(open ? .16 : .11, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + len);
+      n.connect(f); f.connect(g); g.connect(master); n.start(t); n.stop(t + len + .01);
+    }
+    function clap(t) {
+      for (let i = 0; i < 3; i++) {
+        const n = ctx.createBufferSource(); n.buffer = noiseBuf;
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 1.1;
+        const g = ctx.createGain();
+        const tt = t + i * .011;
+        g.gain.setValueAtTime(i < 2 ? .18 : .3, tt);
+        g.gain.exponentialRampToValueAtTime(.001, tt + (i < 2 ? .03 : .22));
+        n.connect(f); f.connect(g); g.connect(master);
+        const v = ctx.createGain(); v.gain.value = .5; g.connect(v); v.connect(verbSend);
+        n.start(tt); n.stop(tt + .3);
+      }
+    }
+    function bass(t, midi) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.value = midi2f(midi);
+      const o2 = ctx.createOscillator(); o2.type = 'square';
+      o2.frequency.value = midi2f(midi - 12);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 6;
+      f.frequency.setValueAtTime(950, t);
+      f.frequency.exponentialRampToValueAtTime(130, t + .20);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.23, t + .006);
+      g.gain.exponentialRampToValueAtTime(.001, t + .24);
+      o.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+      o.start(t); o2.start(t); o.stop(t + .26); o2.stop(t + .26);
+    }
+    function arp(t, midi, vel) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.value = midi2f(midi);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600 + vel * 3500; f.Q.value = 3;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.06 * vel + .025, t + .004);
+      g.gain.exponentialRampToValueAtTime(.001, t + .17);
       o.connect(f); f.connect(g); g.connect(master);
-      const s=ctx.createGain(); s.gain.value=.4; g.connect(s); s.connect(verbSend);
-      o.start(t); o.stop(t+len+.05);
+      const s = ctx.createGain(); s.gain.value = .55; g.connect(s); s.connect(delaySend);
+      o.start(t); o.stop(t + .2);
     }
-  }
-}
-function riser(t, len){
-  const n=ctx.createBufferSource(); n.buffer=noiseBuf; n.loop=true;
-  const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.4;
-  f.frequency.setValueAtTime(180,t);
-  f.frequency.exponentialRampToValueAtTime(6500,t+len);
-  const g=ctx.createGain();
-  g.gain.setValueAtTime(.0001,t);
-  g.gain.linearRampToValueAtTime(.22,t+len);
-  g.gain.setValueAtTime(.22,t+len);
-  g.gain.linearRampToValueAtTime(.0001,t+len+.05);
-  n.connect(f); f.connect(g); g.connect(master);
-  n.start(t); n.stop(t+len+.1);
-}
-function crash(t){
-  const n=ctx.createBufferSource(); n.buffer=noiseBuf;
-  const f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=4500;
-  const g=ctx.createGain();
-  g.gain.setValueAtTime(.3,t);
-  g.gain.exponentialRampToValueAtTime(.001,t+1.6);
-  n.connect(f); f.connect(g); g.connect(master);
-  const s=ctx.createGain(); s.gain.value=.7; g.connect(s); s.connect(verbSend);
-  n.start(t); n.stop(t+1.7);
-}
-
-/* ---- sequencer ---- */
-const inRange=(b,a,z)=> b>=a && b<z;
-const drumsOn = b => inRange(b,8,32)||inRange(b,40,56);
-
-function scheduleStep(i){
-  const t = t0 + i*SIX;
-  const bar = i>>4, step = i&15;
-  if(bar>=64) return;
-  const ch = CHORDS[bar%4], root = ROOTS[bar%4];
-
-  // pads — whole demo, louder in breakdown/outro
-  if(step===0){
-    const vol = inRange(bar,32,40)||bar>=56 ? .16 : (bar<8? .14 : .09);
-    pad(t, ch, BAR*1.02, vol);
-  }
-  // arp
-  if(bar>=4 && bar<62 && !(bar>=58 && step%2===1)){
-    const tones=[...ch, ...ch.map(m=>m+12)];
-    const idx=(step + ((bar&1)?3:0)) % tones.length;
-    const vel = step%4===0 ? 1 : .55;
-    arp(t, tones[idx]+12, vel*(inRange(bar,32,40)? .7:1));
-  }
-  // drums
-  if(drumsOn(bar)){
-    if(step%4===0) kick(t);
-    if((bar===31||bar===55) && step>=8 && step%2===0) kick(t+SIX); // fill
-    if(step%4===2) hat(t, step===14 && bar%2===1);
-    if(bar>=42 && step%2===1) hat(t,false);                        // 16th shaker
-    if(bar>=16 && (step===4||step===12)) clap(t);
-    if(step%2===0){
-      const off = (step===6)? 7 : (step===14? 12 : 0);
-      bass(t, root+off);
+    function pad(t, midis, len, vol) {
+      for (const m of midis) {
+        for (const det of [-5, 5]) {
+          const o = ctx.createOscillator(); o.type = 'sawtooth';
+          o.frequency.value = midi2f(m); o.detune.value = det;
+          const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+          f.frequency.setValueAtTime(420, t);
+          f.frequency.linearRampToValueAtTime(900, t + len * .6);
+          f.frequency.linearRampToValueAtTime(420, t + len);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(.0001, t);
+          g.gain.linearRampToValueAtTime(vol / midis.length, t + .5);
+          g.gain.setValueAtTime(vol / midis.length, t + len - .6);
+          g.gain.linearRampToValueAtTime(.0001, t + len);
+          o.connect(f); f.connect(g); g.connect(master);
+          const s = ctx.createGain(); s.gain.value = .4; g.connect(s); s.connect(verbSend);
+          o.start(t); o.stop(t + len + .05);
+        }
+      }
     }
-  }
-  // transitions
-  if(step===0 && (bar===7||bar===37)) riser(t, BAR*(bar===7?1:3));
-  if(step===0 && (bar===8||bar===16||bar===40)) crash(t);
-}
+    function riser(t, len) {
+      const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+      f.frequency.setValueAtTime(180, t);
+      f.frequency.exponentialRampToValueAtTime(6500, t + len);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.linearRampToValueAtTime(.22, t + len);
+      g.gain.setValueAtTime(.22, t + len);
+      g.gain.linearRampToValueAtTime(.0001, t + len + .05);
+      n.connect(f); f.connect(g); g.connect(master);
+      n.start(t); n.stop(t + len + .1);
+    }
+    function crash(t) {
+      const n = ctx.createBufferSource(); n.buffer = noiseBuf;
+      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 4500;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(.3, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + 1.6);
+      n.connect(f); f.connect(g); g.connect(master);
+      const s = ctx.createGain(); s.gain.value = .7; g.connect(s); s.connect(verbSend);
+      n.start(t); n.stop(t + 1.7);
+    }
 
-let nextStep=0, seqTimer=null;
-function pump(){
-  while(t0 + nextStep*SIX < ctx.currentTime + .18 && nextStep < 64*16){
-    scheduleStep(nextStep++);
-  }
-}
+    /* ---- sequencer ---- */
+    const inRange = (b, a, z) => b >= a && b < z;
+    const drumsOn = b => inRange(b, 8, 32) || inRange(b, 40, 56);
 
-/* ---------------- timeline / captions ---------------- */
-const capEl = document.getElementById('capEl');
-const CAPS = [
-  [ 2.0, 'anthropic presents', 3.2, true],
-  [ 6.0, 'resonance', 5.0, false],
-  [11.5, 'one file · no precalc · 2030', 3.5, true],
-  [17.5, 'descent', 3.0, true],
-  [40.5, 'the gyroid cathedral', 3.5, true],
-  [62.5, 'infinite recursion', 3.0, true],
-  [78.0, 'greetings fly to', 2.6, true],
-  [81.0, 'farbrausch · asd · conspiracy', 3.0, true],
-  [84.4, 'fairlight · mercury · logicoma', 3.0, true],
-  [87.8, 'tbl · andromeda · still', 3.0, true],
-  [91.2, 'and everyone at the party place', 3.2, true],
-  [107.5, 'code · gfx · music — claude', 3.6, true],
-  [111.5, 'made with curiosity', 3.4, true],
-  [115.5, 'see you in the future', 3.4, true],
-];
-let capIdx=0, capHideAt=-1;
-function updateCaps(mt){
-  if(capIdx<CAPS.length && mt>=CAPS[capIdx][0]){
-    const [,txt,dur,small]=CAPS[capIdx];
-    capEl.className='cap'+(small?' small':'');
-    capEl.textContent=txt;
-    void capEl.offsetWidth;            // restart transition
-    capEl.classList.add('show');
-    capHideAt=CAPS[capIdx][0]+dur;
-    capIdx++;
-  }
-  if(capHideAt>0 && mt>=capHideAt){ capEl.classList.remove('show'); capHideAt=-1; }
-}
+    function scheduleStep(i) {
+      const t = t0 + i * SIX;
+      const bar = i >> 4, step = i & 15;
+      if (bar >= 64) return;
+      const ch = CHORDS[bar % 4], root = ROOTS[bar % 4];
 
-/* energy curve per bar for visuals */
-function energyAt(bar){
-  if(bar<4) return .15;
-  if(bar<8) return .35;
-  if(bar<16) return .6;
-  if(bar<32) return .8;
-  if(bar<40) return .4;
-  if(bar<56) return 1.0;
-  return .3;
-}
-const FLASHES=[8*BAR,16*BAR,40*BAR];
+      // pads — whole demo, louder in breakdown/outro
+      if (step === 0) {
+        const vol = inRange(bar, 32, 40) || bar >= 56 ? .16 : (bar < 8 ? .14 : .09);
+        pad(t, ch, BAR * 1.02, vol);
+      }
+      // arp
+      if (bar >= 4 && bar < 62 && !(bar >= 58 && step % 2 === 1)) {
+        const tones = [...ch, ...ch.map(m => m + 12)];
+        const idx = (step + ((bar & 1) ? 3 : 0)) % tones.length;
+        const vel = step % 4 === 0 ? 1 : .55;
+        arp(t, tones[idx] + 12, vel * (inRange(bar, 32, 40) ? .7 : 1));
+      }
+      // drums
+      if (drumsOn(bar)) {
+        if (step % 4 === 0) kick(t);
+        if ((bar === 31 || bar === 55) && step >= 8 && step % 2 === 0) kick(t + SIX); // fill
+        if (step % 4 === 2) hat(t, step === 14 && bar % 2 === 1);
+        if (bar >= 42 && step % 2 === 1) hat(t, false);                        // 16th shaker
+        if (bar >= 16 && (step === 4 || step === 12)) clap(t);
+        if (step % 2 === 0) {
+          const off = (step === 6) ? 7 : (step === 14 ? 12 : 0);
+          bass(t, root + off);
+        }
+      }
+      // transitions
+      if (step === 0 && (bar === 7 || bar === 37)) riser(t, BAR * (bar === 7 ? 1 : 3));
+      if (step === 0 && (bar === 8 || bar === 16 || bar === 40)) crash(t);
+    }
 
-/* ---------------- main loop ---------------- */
-const barEl=document.getElementById('bar');
-let ended=false;
-function frame(){
-  if(!running) return;
-  requestAnimationFrame(frame);
-  resize();
-  pump();
-  const mt = Math.max(0, ctx.currentTime - t0);
-  const beats = mt/SPB, bar = beats/4;
+    let nextStep = 0, seqTimer = null;
+    function pump() {
+      while (t0 + nextStep * SIX < ctx.currentTime + .18 && nextStep < 64 * 16) {
+        scheduleStep(nextStep++);
+      }
+    }
 
-  let kickEnv = drumsOn(Math.floor(bar)) ? Math.exp(-(beats%1)*6.5) : 0;
-  const energy = energyAt(Math.floor(bar)) + 0.0;
-  let flash=0;
-  for(const ft of FLASHES){ const dt=mt-ft; if(dt>=0) flash=Math.max(flash,Math.exp(-dt*3.2)); }
+    /* ---------------- timeline / captions ---------------- */
+    const capEl = document.getElementById('capEl');
+    const CAPS = [
+      [2.0, 'anthropic presents', 3.2, true],
+      [6.0, 'resonance', 5.0, false],
+      [11.5, 'one file · no precalc · 2030', 3.5, true],
+      [17.5, 'descent', 3.0, true],
+      [40.5, 'the gyroid cathedral', 3.5, true],
+      [62.5, 'infinite recursion', 3.0, true],
+      [78.0, 'greetings fly to', 2.6, true],
+      [81.0, 'farbrausch · asd · conspiracy', 3.0, true],
+      [84.4, 'fairlight · mercury · logicoma', 3.0, true],
+      [87.8, 'tbl · andromeda · still', 3.0, true],
+      [91.2, 'and everyone at the party place', 3.2, true],
+      [107.5, 'code · gfx · music — claude', 3.6, true],
+      [111.5, 'made with curiosity', 3.4, true],
+      [115.5, 'see you in the future', 3.4, true],
+    ];
+    let capIdx = 0, capHideAt = -1;
+    function updateCaps(mt) {
+      if (capIdx < CAPS.length && mt >= CAPS[capIdx][0]) {
+        const [, txt, dur, small] = CAPS[capIdx];
+        capEl.className = 'cap' + (small ? ' small' : '');
+        capEl.textContent = txt;
+        void capEl.offsetWidth;            // restart transition
+        capEl.classList.add('show');
+        capHideAt = CAPS[capIdx][0] + dur;
+        capIdx++;
+      }
+      if (capHideAt > 0 && mt >= capHideAt) { capEl.classList.remove('show'); capHideAt = -1; }
+    }
 
-  gl.uniform2f(uni.uRes, canvas.width, canvas.height);
-  gl.uniform1f(uni.uTime, mt);
-  gl.uniform1f(uni.uKick, kickEnv);
-  gl.uniform1f(uni.uEnergy, energy);
-  gl.uniform1f(uni.uBeat, beats%1);
-  gl.uniform1f(uni.uFlash, flash);
-  gl.drawArrays(gl.TRIANGLES,0,3);
+    /* energy curve per bar for visuals */
+    function energyAt(bar) {
+      if (bar < 4) return .15;
+      if (bar < 8) return .35;
+      if (bar < 16) return .6;
+      if (bar < 32) return .8;
+      if (bar < 40) return .4;
+      if (bar < 56) return 1.0;
+      return .3;
+    }
+    const FLASHES = [8 * BAR, 16 * BAR, 40 * BAR];
 
-  updateCaps(mt);
-  barEl.style.width=Math.min(100, mt/DUR*100)+'%';
+    /* ---------------- main loop ---------------- */
+    const barEl = document.getElementById('bar');
+    let ended = false;
+    function frame() {
+      if (!running) return;
+      requestAnimationFrame(frame);
+      resize();
+      pump();
+      const mt = Math.max(0, ctx.currentTime - t0);
+      const beats = mt / SPB, bar = beats / 4;
 
-  if(mt>=DUR && !ended){
-    ended=true;
-    document.getElementById('end').classList.add('show');
-    setTimeout(()=>{ try{ctx.close();}catch(e){} running=false; }, 1200);
-  }
-}
+      let kickEnv = drumsOn(Math.floor(bar)) ? Math.exp(-(beats % 1) * 6.5) : 0;
+      const energy = energyAt(Math.floor(bar)) + 0.0;
+      let flash = 0;
+      for (const ft of FLASHES) { const dt = mt - ft; if (dt >= 0) flash = Math.max(flash, Math.exp(-dt * 3.2)); }
 
-/* ---------------- boot ---------------- */
-function start(){
-  try{ initGL(); }catch(e){ alert('Shader error:\n'+e.message); return; }
-  initAudio();
-  ctx.resume();
-  t0 = ctx.currentTime + .25;
-  running = true;
-  document.getElementById('start').classList.add('hidden');
-  resize();
-  requestAnimationFrame(frame);
-}
-document.getElementById('startBtn').addEventListener('click', start);
-addEventListener('keydown', e=>{
-  if(e.key==='f'||e.key==='F'){
-    if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
-    else document.exitFullscreen();
-  }
-});
-</script>
+      gl.uniform2f(uni.uRes, canvas.width, canvas.height);
+      gl.uniform1f(uni.uTime, mt);
+      gl.uniform1f(uni.uKick, kickEnv);
+      gl.uniform1f(uni.uEnergy, energy);
+      gl.uniform1f(uni.uBeat, beats % 1);
+      gl.uniform1f(uni.uFlash, flash);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      updateCaps(mt);
+      barEl.style.width = Math.min(100, mt / DUR * 100) + '%';
+
+      if (mt >= DUR && !ended) {
+        ended = true;
+        document.getElementById('end').classList.add('show');
+        setTimeout(() => { try { ctx.close(); } catch (e) { } running = false; }, 1200);
+      }
+    }
+
+    /* ---------------- boot ---------------- */
+    function start() {
+      try { initGL(); } catch (e) { alert('Shader error:\n' + e.message); return; }
+      initAudio();
+      ctx.resume();
+      t0 = ctx.currentTime + .25;
+      running = true;
+      document.getElementById('start').classList.add('hidden');
+      resize();
+      requestAnimationFrame(frame);
+    }
+    document.getElementById('startBtn').addEventListener('click', start);
+    addEventListener('keydown', e => {
+      if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { });
+        else document.exitFullscreen();
+      }
+    });
+  </script>
 </body>
+
 </html>
