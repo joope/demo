@@ -2,903 +2,673 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>HALCYON.EXE — VOID* @ Assembly 2030</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RESONANCE — Assembly 2030</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Space+Grotesk:wght@300;500&display=swap" rel="stylesheet">
 <style>
-  html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;
-    font-family:"JetBrains Mono","Courier New",monospace;color:#fff;}
-  canvas{display:block;width:100vw;height:100vh;}
-  #ui{position:fixed;inset:0;pointer-events:none;}
+  :root{
+    --cyan:#27f0ff; --mag:#ff2bd6; --amber:#ffb347; --ink:#02040a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:var(--ink);overflow:hidden;cursor:default}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 
-  .card{position:absolute;left:0;right:0;text-align:center;opacity:0;transition:opacity .6s;}
-  #title{
-    top:34vh; font-size:9vw; font-weight:900; letter-spacing:0.6vw;
-    color:#fff;
-    text-shadow:
-      0 0 16px #f0f, 0 0 48px #f0f,
-      -3px 0 #0ff, 3px 0 #f00;
-    mix-blend-mode:screen;
-  }
-  #sub{
-    top:50vh; font-size:1.6vw; letter-spacing:1.4vw; color:#9ff;
-    text-shadow:0 0 12px #0ff;
-  }
-  #tag{
-    top:60vh; font-size:1vw; letter-spacing:0.6vw; color:#f6f;
-    text-shadow:0 0 8px #f0f;
-  }
-  #credits{
-    bottom:18vh; font-size:1.4vw; line-height:2.4; letter-spacing:0.4vw;
-    color:#fff; text-shadow:0 0 10px #08f;
-  }
-  #credits b{color:#0ff; font-weight:600;}
+  /* ---------- overlay text ---------- */
+  #captions{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;text-align:center;padding:0 6vw;z-index:5}
+  .cap{font-family:'Syncopate',sans-serif;font-weight:700;color:#eaf6ff;
+    letter-spacing:.45em;text-transform:uppercase;font-size:clamp(15px,3.2vw,44px);
+    opacity:0;transform:scale(1.06);filter:blur(10px);
+    transition:opacity .9s ease,transform 1.4s cubic-bezier(.16,1,.3,1),filter .9s ease;
+    text-shadow:0 0 18px rgba(39,240,255,.55),0 0 60px rgba(255,43,214,.35)}
+  .cap.small{font-family:'Space Grotesk',sans-serif;font-weight:300;letter-spacing:.6em;
+    font-size:clamp(10px,1.4vw,17px);color:#9fd9e8}
+  .cap.show{opacity:1;transform:scale(1);filter:blur(0)}
 
-  #scroller-wrap{
-    position:absolute; left:0; right:0; bottom:0;
-    padding:14px 0;
-    background:linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0));
-    overflow:hidden;
-    border-top:1px solid rgba(255,0,255,0.25);
-  }
-  #scroller{
-    white-space:nowrap; font-size:24px; font-weight:700; letter-spacing:2px;
-    color:#fff;
-    text-shadow:0 0 10px #0ff, 2px 2px 0 #f0f, -2px -2px 0 #06f;
-  }
-  #hud{
-    position:absolute; top:14px; left:18px; font-size:12px; color:#0f8;
-    letter-spacing:2px; text-shadow:0 0 6px #0f0; opacity:0.6;
-  }
-  #hud2{
-    position:absolute; top:14px; right:18px; font-size:12px; color:#f0f;
-    letter-spacing:2px; text-shadow:0 0 6px #f0f; opacity:0.6; text-align:right;
-  }
+  /* ---------- start / end screens ---------- */
+  #start,#end{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:26px;background:radial-gradient(120% 120% at 50% 110%,#0a1430 0%,#02040a 60%);
+    transition:opacity .8s ease}
+  #start h1,#end h1{font-family:'Syncopate',sans-serif;font-weight:700;color:#eaf6ff;
+    font-size:clamp(26px,6vw,76px);letter-spacing:.32em;text-indent:.32em;
+    text-shadow:0 0 24px rgba(39,240,255,.6),0 0 90px rgba(255,43,214,.4)}
+  .sub{font-family:'Space Grotesk',sans-serif;font-weight:300;color:#7fb8c9;
+    letter-spacing:.55em;text-indent:.55em;font-size:clamp(10px,1.5vw,15px);text-transform:uppercase}
+  #startBtn{pointer-events:auto;cursor:pointer;margin-top:14px;background:none;
+    font-family:'Space Grotesk',sans-serif;letter-spacing:.5em;text-indent:.5em;font-size:13px;
+    color:var(--cyan);border:1px solid rgba(39,240,255,.45);padding:16px 34px;text-transform:uppercase;
+    transition:all .3s;animation:pulse 2.2s infinite}
+  #startBtn:hover{background:rgba(39,240,255,.12);box-shadow:0 0 30px rgba(39,240,255,.35)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(39,240,255,0)}50%{box-shadow:0 0 26px rgba(39,240,255,.35)}}
+  .hint{font-family:'Space Grotesk',sans-serif;font-size:11px;color:#3d6273;letter-spacing:.3em}
+  #end{opacity:0;pointer-events:none}
+  #end.show{opacity:1;pointer-events:auto}
+  .hidden{opacity:0 !important;pointer-events:none !important}
 
-  #start{
-    position:absolute; inset:0; display:flex; flex-direction:column;
-    align-items:center; justify-content:center;
-    background:radial-gradient(ellipse at center, #100020 0%, #000 70%);
-    color:#0ff; font-size:22px; cursor:pointer; pointer-events:auto;
-    text-shadow:0 0 12px #0ff; letter-spacing:6px;
-  }
-  #start small{margin-top:18px; color:#f0f; font-size:12px; letter-spacing:3px;
-    text-shadow:0 0 8px #f0f;}
-  #start .b{color:#fff; font-size:34px; letter-spacing:10px;
-    text-shadow:0 0 14px #f0f, 0 0 32px #f0f;}
+  #bar{position:fixed;left:0;bottom:0;height:2px;width:0%;z-index:6;
+    background:linear-gradient(90deg,var(--cyan),var(--mag));opacity:.65}
+  @media (prefers-reduced-motion:reduce){ #startBtn{animation:none} }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-
-<div id="ui">
-  <div id="hud">VOID* // HALCYON.EXE</div>
-  <div id="hud2">ASSEMBLY 2030 // 4K COMPO</div>
-
-  <div id="title" class="card">HALCYON</div>
-  <div id="sub"   class="card">. E X E</div>
-  <div id="tag"   class="card">a real-time production by VOID*</div>
-
-  <div id="credits" class="card">
-    <div><b>code</b> &nbsp;·&nbsp; ZEROCOOL</div>
-    <div><b>visuals</b> &nbsp;·&nbsp; PIXELQUEEN</div>
-    <div><b>sound</b> &nbsp;·&nbsp; ADLIB_FREAK</div>
-    <div><b>direction</b> &nbsp;·&nbsp; VECTORDUDE</div>
-  </div>
-
-  <div id="scroller-wrap"><div id="scroller"></div></div>
-</div>
+<canvas id="gl"></canvas>
+<div id="captions"><div class="cap" id="capEl"></div></div>
+<div id="bar"></div>
 
 <div id="start">
-  <div class="b">▶ PRESS TO BOOT</div>
-  HALCYON.EXE — VOID* — ASSEMBLY 2030
-  <small>headphones + fullscreen strongly recommended · press SPACE for fullscreen, R to restart</small>
+  <div class="sub">claude &nbsp;//&nbsp; presents</div>
+  <h1>RESONANCE</h1>
+  <div class="sub">a real-time audiovisual demo &nbsp;·&nbsp; assembly 2030</div>
+  <button id="startBtn" type="button">▶&nbsp; run demo</button>
+  <div class="hint">headphones recommended · F for fullscreen · ESC to exit</div>
 </div>
 
-<script id="vs" type="x-shader/x-vertex">
-attribute vec2 p;
-varying vec2 vUv;
-void main(){ vUv = p*0.5+0.5; gl_Position = vec4(p,0.0,1.0); }
-</script>
+<div id="end">
+  <div class="sub">that was</div>
+  <h1>RESONANCE</h1>
+  <div class="sub">code · graphics · music — claude / anthropic</div>
+  <button id="replayBtn" onclick="location.reload()" style="pointer-events:auto;cursor:pointer;background:none;font-family:'Space Grotesk',sans-serif;letter-spacing:.5em;text-indent:.5em;font-size:13px;color:#27f0ff;border:1px solid rgba(39,240,255,.45);padding:16px 34px;text-transform:uppercase">↻&nbsp; run again</button>
+</div>
 
-<!-- ============ SCENE SHADER (renders to FBO) ============ -->
-<script id="fs_scene" type="x-shader/x-fragment">
+<script id="fs" type="x-shader/x-fragment">#version 300 es
 precision highp float;
-varying vec2 vUv;
-uniform vec2  iRes;
-uniform float iTime;
-uniform float iScene;   // fractional = crossfade
-uniform float iBeat;    // 0..1 kick env
-uniform float iBass;    // 0..1 smoothed bass
-uniform float iMid;     // 0..1 smoothed mid
-uniform float iHigh;    // 0..1 smoothed high
+uniform vec2  uRes;
+uniform float uTime;    // demo seconds
+uniform float uKick;    // kick envelope 0..1
+uniform float uEnergy;  // section intensity 0..1
+uniform float uBeat;    // beat phase 0..1
+uniform float uFlash;   // scene-change flash
+out vec4 fragColor;
 
-#define PI 3.14159265359
 #define TAU 6.2831853
 
-mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
-float hash11(float x){ return fract(sin(x*127.1)*43758.5453); }
-float hash21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-vec3  hash33(vec3 p){
-  p = vec3(dot(p,vec3(127.1,311.7,74.7)),
-           dot(p,vec3(269.5,183.3,246.1)),
-           dot(p,vec3(113.5,271.9,124.6)));
-  return fract(sin(p)*43758.5453);
-}
-float noise2(vec2 p){
-  vec2 i=floor(p), f=fract(p);
-  float a=hash21(i), b=hash21(i+vec2(1,0));
-  float c=hash21(i+vec2(0,1)), d=hash21(i+vec2(1,1));
-  vec2 u=f*f*(3.0-2.0*f);
-  return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+float noise(vec2 p){
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+             mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
 }
 float fbm(vec2 p){
-  float v=0.0, a=0.5;
-  for(int i=0;i<5;i++){ v+=a*noise2(p); p*=2.03; a*=0.5; }
-  return v;
+  float a=.5,s=0.;
+  for(int i=0;i<5;i++){ s+=a*noise(p); p=p*2.03+11.7; a*=.5; }
+  return s;
 }
-vec3 pal(float t, vec3 a, vec3 b, vec3 c, vec3 d){
-  return a + b*cos(TAU*(c*t+d));
-}
-vec3 neonPal(float t){
-  return pal(t, vec3(0.5,0.4,0.6), vec3(0.5,0.5,0.5),
-                vec3(1.0,1.0,1.0), vec3(0.0,0.25,0.55));
+vec3 pal(float t){
+  // cyan → magenta → amber neon palette
+  return clamp(vec3(.08,.06,.14)
+    + .9*(cos(TAU*(t+vec3(0.62,0.85,0.10)))*.5+.5)*vec3(1.0,0.85,1.1),0.,4.);
 }
 
-// =========================================================
-// SCENE 0 :: NEURAL BOOT — datamosh / glitch intro
-// =========================================================
-vec3 sceneBoot(vec2 uv){
-  vec2 p = uv;
-  // block-quantized UVs (datamosh blocks)
-  float blocks = mix(120.0, 8.0, smoothstep(0.0,1.0,iTime/8.0));
-  vec2 q = floor(p * blocks) / blocks;
-  float n = hash21(q + floor(iTime*8.0)*0.01);
-  // bleed lines
-  float ln = step(0.7, fract(p.y*40.0 + iTime*1.5));
-  // big text-like stripes
-  float stripes = step(0.5, sin(p.y*180.0 + iTime*4.0)*0.5+0.5);
-  vec3 col = vec3(0.0);
-  col += vec3(0.0,1.0,0.7) * n * 0.8;
-  col += vec3(1.0,0.2,0.8) * pow(n, 6.0) * 2.0;
-  col *= 0.4 + 0.6*stripes;
-  // sweeping scan
-  float scan = exp(-12.0*abs(fract(iTime*0.4) - (p.y*0.5+0.5)));
-  col += vec3(0.2,1.0,1.0)*scan*0.6;
-  // RGB split jitter
-  col.r += hash21(vec2(floor(iTime*30.0), floor(p.y*200.0)))*0.2;
-  col *= 0.5 + iBass*0.8 + ln*0.2;
-  // fade in
-  col *= smoothstep(0.0,1.2,iTime);
+/* ============ SCENE 0 — hyperspace starfield ============ */
+vec3 starfield(vec2 uv,float t,float spd){
+  vec3 col=vec3(0);
+  // nebula backdrop
+  float n=fbm(uv*2.2+vec2(t*.02,-t*.013));
+  col += pal(n*.5+.6)*n*n*.16;
+  for(int i=0;i<70;i++){
+    float fi=float(i);
+    float an=hash(vec2(fi,1.))*TAU;
+    float sp=(.25+hash(vec2(fi,2.))*.9)*spd;
+    float rad=fract(hash(vec2(fi,3.))+t*sp*.18);
+    vec2 pos=vec2(cos(an),sin(an))*pow(rad,1.4)*1.8;
+    vec2 d=uv-pos;
+    // streak toward center
+    vec2 dir=normalize(pos+1e-4);
+    float along=dot(d,dir), perp=abs(dot(d,vec2(-dir.y,dir.x)));
+    float streak=exp(-perp*perp*4200.)*exp(-along*along*(220./(rad+.05)));
+    col += pal(hash(vec2(fi,4.))+t*.03)*streak*(rad*1.4+.1);
+  }
   return col;
 }
 
-// =========================================================
-// SCENE 1 :: NEON CITY — voxel/SDF skyline flythrough
-// =========================================================
-float buildingsMap(vec3 p){
-  // ground
-  float ground = p.y + 0.0;
-  // grid of buildings
-  vec3 q = p;
-  vec2 cell = floor(q.xz / 4.0);
-  q.xz = mod(q.xz, 4.0) - 2.0;
-  float h = 2.5 + 5.0*hash21(cell) + 1.5*hash21(cell+13.7);
+/* ============ SCENE 1 — neon tunnel ============ */
+vec3 tunnel(vec2 uv,float t){
+  uv*= 1.0 - uKick*.06;
+  float a=atan(uv.y,uv.x);
+  float r=length(uv)+1e-4;
+  float z=.35/r + t*1.7;
+  float tw = sin(z*.18)*.8;                  // tunnel twist
+  float ang=a/TAU*10. + tw;
+  float gx=abs(fract(ang)-.5);
+  float gz=abs(fract(z)-.5);
+  float lw=.5-(.045+.03*uKick);
+  float lx=smoothstep(.5,lw,gx)+ .035/(gx+.03);
+  float lz=smoothstep(.5,lw,gz)+ .035/(gz+.03);
+  float g=max(lx,lz)*.55 + lx*lz*.8;
+  // travelling pulse rings on the beat
+  float ring=exp(-abs(fract(z*.25 - uBeat)-.5)*14.)*uEnergy*1.6;
+  vec3 col=pal(z*.045+t*.06)*g + vec3(1.,.85,1.)*ring*(.4+uKick);
+  float fog=r/(r+.16);                       // darken deep center
+  col*=fog;
+  col += pal(t*.05)*exp(-r*4.5)*.5*(.4+uKick); // core glow
+  return col*(.55+.6*uEnergy);
+}
+
+/* ============ SCENE 2 — gyroid cathedral (raymarch) ============ */
+vec2 path(float z){ return vec2(sin(z*.21)*1.9, cos(z*.16)*1.4); }
+float gmap(vec3 p){
+  float s=1.35;
+  float g=abs(dot(sin(p*s),cos(p.zxy*s)))/s - (.16+.06*sin(uTime*.4)+.08*uKick);
+  float tube=1.05 - length(p.xy-path(p.z));   // carve a corridor
+  return max(g,tube)*.7;
+}
+vec3 gnorm(vec3 p){
+  vec2 e=vec2(.002,0.);
+  return normalize(vec3(gmap(p+e.xyy)-gmap(p-e.xyy),
+                        gmap(p+e.yxy)-gmap(p-e.yxy),
+                        gmap(p+e.yyx)-gmap(p-e.yyx)));
+}
+vec3 gyroid(vec2 uv,float t){
+  float cz=t*2.0;
+  vec3 ro=vec3(path(cz),cz);
+  vec3 ta=vec3(path(cz+2.5),cz+2.5);
+  vec3 fw=normalize(ta-ro);
+  vec3 rt=normalize(cross(fw,vec3(0,1,0)));
+  vec3 up=cross(rt,fw);
+  float roll=sin(t*.3)*.25;
+  vec3 rd=normalize(fw*1.25 + rt*(uv.x*cos(roll)-uv.y*sin(roll)) + up*(uv.x*sin(roll)+uv.y*cos(roll)));
+  float d=0., dist;
+  vec3 p;
+  float glow=0.;
+  for(int i=0;i<72;i++){
+    p=ro+rd*d;
+    dist=gmap(p);
+    glow += .0035/(abs(dist)+.04);
+    if(dist<.0015 || d>26.) break;
+    d+=dist;
+  }
+  vec3 col=vec3(0);
+  vec3 bg=pal(t*.04+.5)*.05;
+  if(d<26.){
+    vec3 n=gnorm(p);
+    vec3 lp=ro+vec3(0,0,1.5);
+    vec3 l=normalize(lp-p);
+    float dif=max(dot(n,l),0.);
+    float fr=pow(1.-max(dot(n,-rd),0.),3.);
+    vec3 base=pal(p.z*.06+n.y*.2);
+    float stripes=.5+.5*sin(p.z*6.+uTime*2.);
+    col = base*(dif*.7+.15) + base*fr*1.4 + base*stripes*.25*uEnergy;
+    col = mix(col,bg,1.-exp(-d*.10));
+  } else col=bg;
+  col += pal(t*.05)*glow*(.25+.55*uEnergy)*.9;
+  return col;
+}
+
+/* ============ SCENE 3 — kaleido fractal ============ */
+vec3 fractal(vec2 uv,float t){
+  float a=atan(uv.y,uv.x), r=length(uv);
+  float seg=TAU/6.;
+  a=mod(a + t*.06, seg); a=abs(a-seg*.5);
+  vec2 p=vec2(cos(a),sin(a))*r*1.35;
+  p+=vec2(.04*sin(t*.4),.04*cos(t*.33));
+  vec2 c=vec2(-.805+.035*sin(t*.18), -.62+.04*cos(t*.143));
+  float acc=0., m=10.;
+  for(int i=0;i<15;i++){
+    p=abs(p)/dot(p,p)+c;
+    float d=length(p);
+    m=min(m,abs(d-.45));
+    acc+=exp(-d*2.4);
+  }
+  vec3 col = pal(acc*.075 + t*.04)*acc*.10;
+  col += pal(m*2.+.4)*(.014/(m+.012))*(.5+.5*uKick+.3*uEnergy);
+  col *= smoothstep(1.9,.4,r);          // vignette into the kaleidoscope
+  return col*.9;
+}
+
+/* ============ SCENE 4 — the orb ============ */
+float omap(vec3 p){
+  float d=length(p)-1.15;
+  float dis = sin(p.x*4.+uTime*2.1)*sin(p.y*4.-uTime*1.7)*sin(p.z*4.+uTime*2.6);
+  d += dis*(.07+.16*uKick+.06*uEnergy);
+  return d*.8;
+}
+vec3 onorm(vec3 p){
+  vec2 e=vec2(.0025,0.);
+  return normalize(vec3(omap(p+e.xyy)-omap(p-e.xyy),
+                        omap(p+e.yxy)-omap(p-e.yxy),
+                        omap(p+e.yyx)-omap(p-e.yyx)));
+}
+vec3 orb(vec2 uv,float t){
+  float ca=t*.22;
+  vec3 ro=vec3(sin(ca)*3.4, .6*sin(t*.17), cos(ca)*3.4);
+  vec3 fw=normalize(-ro);
+  vec3 rt=normalize(cross(fw,vec3(0,1,0)));
+  vec3 up=cross(rt,fw);
+  vec3 rd=normalize(fw*1.4 + rt*uv.x + up*uv.y);
+  float d=0., dist; vec3 p; float glow=0.;
+  for(int i=0;i<64;i++){
+    p=ro+rd*d; dist=omap(p);
+    glow += .004/(abs(dist)+.05);
+    if(dist<.002||d>9.) break;
+    d+=dist;
+  }
+  vec3 col=vec3(0);
+  if(d<9.){
+    vec3 n=onorm(p);
+    float fr=pow(1.-max(dot(n,-rd),0.),2.5);
+    vec3 base=pal(n.y*.3 + t*.05 + uKick*.15);
+    float dif=max(dot(n,normalize(vec3(.6,.8,.2))),0.);
+    col=base*(dif*.5+.1)+base*fr*2.2;
+  }
+  col += pal(t*.05+.3)*glow*(.35+.8*uKick)*.6;
+  // orbiting satellites
+  for(int i=0;i<7;i++){
+    float fi=float(i);
+    float oa=t*(.5+fi*.13)+fi*2.4;
+    vec3 sp=vec3(cos(oa),sin(oa*1.3)*.5,sin(oa))* (1.9+.3*sin(fi*3.+t));
+    // project
+    vec3 v=sp-ro; float zf=dot(v,fw);
+    if(zf>.3){
+      vec2 scr=vec2(dot(v,rt),dot(v,up))/zf*1.4;
+      float dd=length(uv-scr);
+      col += pal(fi*.14+t*.07)*(.0009/(dd*dd+.0006))*(.6+uKick);
+    }
+  }
+  // back glow
+  col += pal(t*.04)*exp(-dot(uv,uv)*2.2)*.10*(1.+uKick*1.5);
+  return col;
+}
+
+/* ============ compositor ============ */
+void main(){
+  vec2 frag=gl_FragCoord.xy;
+  vec2 uv=(frag*2.-uRes)/uRes.y;
+  float t=uTime;
+
+  // glitch row displacement on hard kicks
+  float gl=step(.55,uKick)*uEnergy;
+  if(gl>0.){
+    float row=floor(uv.y*36.+t*7.);
+    uv.x += (hash(vec2(row,floor(t*9.)))-.5)*.06*gl*step(.82,hash(vec2(row,2.)));
+  }
+  // subtle barrel
+  uv *= 1.0 + dot(uv,uv)*.04;
+
+  // scene windows (seconds)
+  float w0 = 1.-smoothstep(13.,16.5,t);                                  // starfield intro
+  float w1 = smoothstep(13.,16.5,t)*(1.-smoothstep(36.,39.5,t));         // tunnel
+  float w2 = smoothstep(36.,39.5,t)*(1.-smoothstep(58.5,62.,t));         // gyroid
+  float w3 = smoothstep(58.5,62.,t)*(1.-smoothstep(73.5,77.,t));         // fractal
+  float w4 = smoothstep(73.5,77.,t)*(1.-smoothstep(103.,107.,t));        // orb
+  float w5 = smoothstep(103.,107.,t);                                    // outro
+
+  vec3 col=vec3(0);
+  if(w0>.002) col += starfield(uv,t,1.+uEnergy)*w0;
+  if(w1>.002) col += tunnel(uv,t)*w1;
+  if(w2>.002) col += gyroid(uv,t)*w2;
+  if(w3>.002) col += fractal(uv,t)*w3;
+  if(w4>.002) col += orb(uv,t)*w4;
+  if(w5>.002) col += starfield(uv,t*.4+80.,.5)*w5*(1.-smoothstep(112.,120.,t));
+
+  // flash on section drops
+  col += vec3(.9,.95,1.)*uFlash*.7;
   // beat shimmer
-  h += iBass*0.3*sin(cell.x*1.3 + cell.y*0.7 + iTime);
-  vec3 d = abs(q) - vec3(1.1, h, 1.1);
-  float bld = length(max(d,0.0)) + min(max(d.x,max(d.y,d.z)),0.0);
-  return min(ground, bld);
-}
-vec3 buildingsColor(vec3 p, float t){
-  vec2 cell = floor(p.xz / 4.0);
-  vec3 q = p; q.xz = mod(q.xz, 4.0) - 2.0;
-  // emissive windows
-  float fx = step(0.7, fract(q.x*6.0));
-  float fy = step(0.5, fract(p.y*3.0));
-  float win = fx * fy;
-  float seed = hash21(cell + floor(p.y*3.0));
-  float on = step(0.55, seed);
-  vec3 wcol = neonPal(seed + iTime*0.05);
-  vec3 col = wcol * win * on * (0.8 + 0.6*sin(iTime*4.0 + seed*30.0));
-  // beat pulse
-  col *= 0.7 + 0.6*iMid;
-  // dark base
-  col += vec3(0.02,0.02,0.05);
-  return col;
-}
-vec3 sceneCity(vec2 uv){
-  // camera flies forward through canyon
-  vec3 ro = vec3(0.0, 1.8 + sin(iTime*0.3)*0.4, -iTime*4.0);
-  ro.x = sin(iTime*0.2)*0.6;
-  vec3 ta = ro + vec3(sin(iTime*0.15)*0.2, -0.1, 1.0);
-  vec3 fw = normalize(ta-ro);
-  vec3 rt = normalize(cross(fw, vec3(0,1,0)));
-  vec3 up = cross(rt, fw);
-  vec3 rd = normalize(uv.x*rt + uv.y*up + 1.3*fw);
+  col *= 1.0 + uKick*.13;
 
-  float t=0.0; vec3 col=vec3(0.0); float glow=0.0;
-  for(int i=0;i<80;i++){
-    vec3 pos = ro + rd*t;
-    float d = buildingsMap(pos);
-    if(d<0.002){
-      col = buildingsColor(pos, t);
-      break;
-    }
-    // accumulate emissive glow from near-misses
-    glow += 0.015/(1.0+d*d*40.0);
-    t += d*0.85;
-    if(t>60.0) break;
-  }
-  // sky gradient
-  if(t>=60.0){
-    float sky = smoothstep(-0.1, 0.3, rd.y);
-    col = mix(vec3(0.15,0.02,0.25), vec3(0.0,0.0,0.05), sky);
-    // sun/moon
-    vec3 sd = normalize(vec3(0.4,0.3,0.8));
-    float s = pow(max(dot(rd,sd),0.0), 60.0);
-    col += vec3(1.0,0.6,0.9)*s;
-  }
-  // fog with neon haze
-  float fog = 1.0 - exp(-t*0.08);
-  vec3 fogCol = mix(vec3(0.1,0.0,0.2), vec3(0.4,0.05,0.5), iBass);
-  col = mix(col, fogCol, fog*0.85);
-  // bloomy glow from windows
-  col += glow * vec3(0.6,0.2,1.0) * (1.0 + iHigh);
-  return col;
-}
+  // tonemap + grade
+  col = 1.0-exp(-col*1.55);
+  col = pow(col, vec3(.86,.92,.88));
+  // chromatic-ish edge tint
+  float r2=dot(uv,uv);
+  col = mix(col, col.brg, r2*.05);
+  // scanlines + grain + vignette
+  col *= .94+.06*sin(frag.y*3.14159*.9);
+  col += (hash(frag+fract(t)*113.)-.5)*.035;
+  col *= 1.0 - r2*.22;
+  // intro/outro master fade
+  col *= smoothstep(0.,2.,t)*(1.-smoothstep(116.,120.,t));
 
-// =========================================================
-// SCENE 2 :: HYPERSPACE — streaks + wormhole
-// =========================================================
-vec3 sceneHyper(vec2 uv){
-  vec2 p = uv;
-  float a = atan(p.y,p.x);
-  float r = length(p);
-  // wormhole coords
-  float u = 0.5/r + iTime*1.4;
-  float v = a/PI;
-  // moving panel pattern
-  float pat = sin(u*10.0 + v*3.0)*sin(v*22.0 + iTime*2.0);
-  pat = smoothstep(0.2, 1.0, pat);
-  vec3 col = neonPal(u*0.05 + v*0.5 + iTime*0.1) * pat;
-  // radial speed streaks
-  vec3 streaks = vec3(0.0);
-  for(int i=0;i<24;i++){
-    float fi=float(i);
-    float ang = fi/24.0*TAU + iTime*0.3 + hash11(fi)*6.0;
-    vec2 dir = vec2(cos(ang),sin(ang));
-    float d = abs(dot(p, vec2(-dir.y, dir.x)));
-    float along = dot(p, dir);
-    float life = fract(iTime*2.0 + hash11(fi));
-    float reach = life*2.0;
-    float seg = smoothstep(reach,0.0,along) * step(0.0, along);
-    float thick = smoothstep(0.01,0.0,d) * seg;
-    streaks += thick * neonPal(hash11(fi)+iTime*0.1) * 1.4;
-  }
-  col += streaks * (0.5+iHigh);
-  // bright core
-  col += vec3(1.0,0.6,1.0) * smoothstep(0.5,0.0,r) * (0.6+iBeat*0.8);
-  // vignette inward darkness
-  col *= smoothstep(0.0, 0.2, r);
-  return col;
-}
-
-// =========================================================
-// SCENE 3 :: FRACTAL — Mandelbox-ish raymarch w/ orbit traps
-// =========================================================
-float boxFold(inout vec3 z){
-  vec3 a = clamp(z, -1.0, 1.0);
-  z = 2.0*a - z;
-  return 1.0;
-}
-float sphereFold(inout vec3 z){
-  float r2 = dot(z,z);
-  float minR2 = 0.5;
-  float fixR2 = 1.0;
-  if(r2<minR2){ float t = fixR2/minR2; z*=t; return t; }
-  else if(r2<fixR2){ float t = fixR2/r2; z*=t; return t; }
-  return 1.0;
-}
-float mandelboxMap(vec3 p, out float orbit){
-  float scale = 2.4 + 0.4*sin(iTime*0.2);
-  vec3 z = p;
-  vec3 offset = p;
-  float dr = 1.0;
-  orbit = 1e10;
-  for(int i=0;i<8;i++){
-    boxFold(z);
-    sphereFold(z);
-    z = z*scale + offset;
-    dr = dr*abs(scale) + 1.0;
-    orbit = min(orbit, length(z));
-  }
-  return length(z) / abs(dr);
-}
-vec3 sceneFractal(vec2 uv){
-  vec3 ro = vec3(0.0, 0.0, -4.5 + sin(iTime*0.2)*0.5);
-  ro.xz *= rot(iTime*0.15);
-  vec3 rd = normalize(vec3(uv, 1.4));
-  rd.xz *= rot(iTime*0.15);
-  rd.yz *= rot(sin(iTime*0.2)*0.3);
-
-  float t=0.0; float orbit=1e10; bool hit=false;
-  for(int i=0;i<96;i++){
-    vec3 p = ro + rd*t;
-    float o;
-    float d = mandelboxMap(p, o);
-    if(d<0.0015){ orbit=o; hit=true; break; }
-    if(t>12.0) break;
-    t += d*0.7;
-  }
-  vec3 col;
-  if(hit){
-    float shade = 1.0 - t/12.0;
-    col = neonPal(orbit*0.3 + iTime*0.05) * shade;
-    col += vec3(1.0,0.8,1.0)*pow(shade, 8.0)*0.5;
-  } else {
-    col = vec3(0.0);
-  }
-  col *= 0.7 + iBass*0.8;
-  // soft fog
-  col = mix(col, vec3(0.05,0.0,0.1), 1.0-exp(-t*0.2));
-  return col;
-}
-
-// =========================================================
-// SCENE 4 :: LIQUID METAL — reflective SDF blob
-// =========================================================
-float metalMap(vec3 p){
-  // base blob
-  float d = length(p) - 1.1;
-  // displacement from FBM-like sin sums
-  float disp = 0.0;
-  disp += 0.18*sin(p.x*3.0 + iTime*1.3);
-  disp += 0.18*sin(p.y*3.0 + iTime*1.1);
-  disp += 0.18*sin(p.z*3.0 + iTime*0.9);
-  disp += 0.12*sin(length(p)*8.0 - iTime*2.0);
-  disp *= 0.6 + iBass*0.8;
-  return d + disp*0.5;
-}
-vec3 metalNormal(vec3 p){
-  vec2 e = vec2(0.001,0);
-  return normalize(vec3(
-    metalMap(p+e.xyy)-metalMap(p-e.xyy),
-    metalMap(p+e.yxy)-metalMap(p-e.yxy),
-    metalMap(p+e.yyx)-metalMap(p-e.yyx)
-  ));
-}
-vec3 envColor(vec3 d){
-  // fake studio environment
-  float y = d.y*0.5+0.5;
-  vec3 sky = mix(vec3(0.6,0.1,0.9), vec3(0.1,0.8,1.0), y);
-  // colored "lights"
-  float l1 = pow(max(dot(d, normalize(vec3( 0.7,0.6, 0.4))),0.0), 30.0);
-  float l2 = pow(max(dot(d, normalize(vec3(-0.6,0.4,-0.5))),0.0), 30.0);
-  sky += vec3(1.0,0.4,0.8)*l1*2.0;
-  sky += vec3(0.4,1.0,0.9)*l2*1.5;
-  // moving bands
-  sky += vec3(0.2,0.3,0.5)*0.3*sin(d.x*10.0 + iTime);
-  return sky;
-}
-vec3 sceneMetal(vec2 uv){
-  vec3 ro = vec3(0.0, 0.0, -3.5);
-  vec3 rd = normalize(vec3(uv, 1.5));
-  rd.xy *= rot(sin(iTime*0.2)*0.2);
-
-  float t=0.0; bool hit=false;
-  for(int i=0;i<96;i++){
-    vec3 p = ro + rd*t;
-    float d = metalMap(p);
-    if(d<0.001){ hit=true; break; }
-    if(t>8.0) break;
-    t += d*0.6;
-  }
-  if(!hit) return envColor(rd) * 0.4;
-  vec3 p = ro + rd*t;
-  vec3 n = metalNormal(p);
-  vec3 r = reflect(rd, n);
-  vec3 col = envColor(r);
-  // iridescent fresnel
-  float f = pow(1.0 - max(dot(-rd,n),0.0), 3.0);
-  vec3 ir = neonPal(f*2.0 + iTime*0.1);
-  col = mix(col, ir, f*0.7);
-  // rim
-  col += pow(f, 5.0) * vec3(1.0,0.8,1.0) * 2.0;
-  col *= 0.6 + iMid*0.9;
-  return col;
-}
-
-// =========================================================
-// SCENE 5 :: STAR/PARTICLE FIELD — closing
-// =========================================================
-vec3 sceneEnd(vec2 uv){
-  vec3 col = vec3(0.0);
-  for(int i=0;i<4;i++){
-    float fi=float(i);
-    float z = fract(iTime*(0.1+fi*0.06) + fi*0.25);
-    vec2 g = uv * (3.0 + fi*6.0) / (z+0.04);
-    vec2 id = floor(g);
-    vec2 f = fract(g)-0.5;
-    float h = hash21(id + fi*9.7);
-    if(h>0.94){
-      float d = length(f);
-      float br = (1.0-z) * smoothstep(0.18, 0.0, d);
-      col += br * neonPal(h + fi*0.1 + iTime*0.05);
-    }
-  }
-  // soft nebula
-  float n = fbm(uv*1.4 + iTime*0.03);
-  col += pow(n, 3.0)*vec3(0.5,0.1,0.7)*0.6;
-  // center pulse
-  col += smoothstep(0.5, 0.0, length(uv)) * iBeat * vec3(0.2,0.05,0.3);
-  return col;
-}
-
-// =========================================================
-vec3 renderScene(int idx, vec2 uv){
-  if(idx==0) return sceneBoot(uv);
-  if(idx==1) return sceneCity(uv);
-  if(idx==2) return sceneHyper(uv);
-  if(idx==3) return sceneFractal(uv);
-  if(idx==4) return sceneMetal(uv);
-  return sceneEnd(uv);
-}
-
-void main(){
-  vec2 uv = (gl_FragCoord.xy - 0.5*iRes) / iRes.y;
-  int a = int(floor(iScene));
-  float m = smoothstep(0.0,1.0,fract(iScene));
-  // transition glitch
-  vec2 uvA = uv, uvB = uv;
-  float jit = m * (1.0-m) * 4.0;
-  uvA += jit*0.04*vec2(sin(uv.y*40.0+iTime*10.0), cos(uv.x*40.0+iTime*10.0));
-  uvB -= jit*0.04*vec2(sin(uv.y*40.0-iTime*10.0), cos(uv.x*40.0-iTime*10.0));
-  vec3 ca = renderScene(a, uvA);
-  vec3 cb = renderScene(a+1, uvB);
-  vec3 col = mix(ca, cb, m);
-  // beat flash
-  col += vec3(0.06,0.03,0.10)*iBeat;
-  gl_FragColor = vec4(col, 1.0);
-}
-</script>
-
-<!-- ============ POST SHADER (FBO -> screen) ============ -->
-<script id="fs_post" type="x-shader/x-fragment">
-precision highp float;
-varying vec2 vUv;
-uniform sampler2D iTex;
-uniform vec2 iRes;
-uniform float iTime;
-uniform float iBeat;
-uniform float iHigh;
-
-float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-
-vec3 sampleBloom(vec2 uv, float r){
-  vec3 sum = vec3(0.0);
-  const int N = 8;
-  float total = 0.0;
-  for(int i=0;i<N;i++){
-    float a = float(i)/float(N) * 6.2831;
-    for(int j=1;j<=3;j++){
-      float fj = float(j);
-      vec2 off = vec2(cos(a),sin(a)) * r * fj * 0.5;
-      vec3 s = texture2D(iTex, uv + off).rgb;
-      float w = 1.0/fj;
-      // keep only bright bits
-      s = max(s - 0.6, 0.0);
-      sum += s*w;
-      total += w;
-    }
-  }
-  return sum/total;
-}
-
-void main(){
-  vec2 uv = vUv;
-  // barrel-ish CRT curvature (subtle)
-  vec2 cc = uv*2.0-1.0;
-  float d = dot(cc,cc);
-  vec2 cuv = uv + cc * d * 0.015;
-
-  // chromatic aberration scales with beat/highs
-  float caAmt = 0.0025 + 0.004*iHigh + 0.004*iBeat;
-  vec2 dir = normalize(cc + 1e-6);
-  vec3 col;
-  col.r = texture2D(iTex, cuv + dir*caAmt).r;
-  col.g = texture2D(iTex, cuv).g;
-  col.b = texture2D(iTex, cuv - dir*caAmt).b;
-
-  // bloom
-  vec3 bloom = sampleBloom(cuv, 0.012) + sampleBloom(cuv, 0.03)*0.5;
-  col += bloom * (0.9 + iBeat*0.6);
-
-  // film grain
-  float g = hash(gl_FragCoord.xy + fract(iTime)*1000.0);
-  col += (g-0.5)*0.06;
-
-  // scanlines
-  col *= 0.92 + 0.08*sin(uv.y*iRes.y*1.5);
-
-  // vignette
-  col *= smoothstep(1.4, 0.4, length(cc));
-
-  // contrast/gamma punch
-  col = pow(max(col,0.0), vec3(0.85));
-  col = mix(col, col*col*(3.0-2.0*col), 0.25);
-
-  gl_FragColor = vec4(col, 1.0);
+  fragColor=vec4(col,1.);
 }
 </script>
 
 <script>
-(() => {
-  // ============== GL boilerplate ==============
-  const canvas = document.getElementById('c');
-  const gl = canvas.getContext('webgl', { antialias:false, preserveDrawingBuffer:false, alpha:false });
-  if(!gl){ document.body.innerHTML='<h1 style="color:#f0f">WebGL required</h1>'; return; }
+'use strict';
+/* =====================================================================
+   RESONANCE — a 2-minute realtime audiovisual demo · Assembly 2030
+   one file · WebGL2 raymarching + procedural Web Audio soundtrack
+   ===================================================================== */
 
-  const ext = gl.getExtension('OES_texture_half_float') || null;
-  const halfFloatType = ext ? ext.HALF_FLOAT_OES : gl.UNSIGNED_BYTE;
+const DUR = 120;                 // seconds
+const BPM = 128, SPB = 60/BPM, SIX = SPB/4, BAR = SPB*4;
 
-  function compile(type, src){
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src); gl.compileShader(s);
-    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-      throw new Error('shader compile: '+gl.getShaderInfoLog(s));
-    return s;
+/* ---------------- WebGL ---------------- */
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl2', {antialias:false, alpha:false});
+if(!gl){ document.getElementById('start').innerHTML =
+  '<h1 style="font-size:24px">WebGL2 required</h1><div class="sub">please use a modern browser</div>'; }
+
+let prog, uni = {};
+function compile(type, src){
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+    throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function initGL(){
+  const vsSrc = `#version 300 es
+  void main(){
+    vec2 p = vec2((gl_VertexID<<1 & 2), (gl_VertexID & 2));
+    gl_Position = vec4(p*2.0-1.0, 0.0, 1.0);
+  }`;
+  const fsSrc = document.getElementById('fs').textContent;
+  prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog, gl.LINK_STATUS))
+    throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  for(const n of ['uRes','uTime','uKick','uEnergy','uBeat','uFlash'])
+    uni[n] = gl.getUniformLocation(prog, n);
+}
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio||1, 1.5);
+  const w = Math.floor(innerWidth*dpr), h = Math.floor(innerHeight*dpr);
+  if(canvas.width!==w || canvas.height!==h){
+    canvas.width=w; canvas.height=h; gl.viewport(0,0,w,h);
   }
-  function program(vsSrc, fsSrc){
-    const vs = compile(gl.VERTEX_SHADER, vsSrc);
-    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-    const p = gl.createProgram();
-    gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
-    if(!gl.getProgramParameter(p, gl.LINK_STATUS))
-      throw new Error('link: '+gl.getProgramInfoLog(p));
-    return p;
+}
+addEventListener('resize', resize);
+
+/* ---------------- Audio ---------------- */
+let ctx, master, delaySend, verbSend, noiseBuf, t0=0, running=false;
+
+const midi2f = m => 440*Math.pow(2,(m-69)/12);
+// Am7 · Fmaj7 · Cmaj7 · G  — pads / arp tones / bass roots
+const CHORDS = [[57,60,64,67],[53,57,60,64],[60,64,67,71],[55,59,62,67]];
+const ROOTS  = [33,29,36,31];
+
+function makeNoise(){
+  const b = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
+  const d = b.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  return b;
+}
+function makeImpulse(sec, decay){
+  const len = ctx.sampleRate*sec;
+  const b = ctx.createBuffer(2, len, ctx.sampleRate);
+  for(let ch=0; ch<2; ch++){
+    const d=b.getChannelData(ch);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len, decay);
   }
+  return b;
+}
+function initAudio(){
+  ctx = new (window.AudioContext||window.webkitAudioContext)();
+  noiseBuf = makeNoise();
+  master = ctx.createGain(); master.gain.value=.9;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value=-14; comp.ratio.value=4; comp.attack.value=.004; comp.release.value=.18;
+  master.connect(comp); comp.connect(ctx.destination);
 
-  const vsSrc = document.getElementById('vs').textContent;
-  const sceneProg = program(vsSrc, document.getElementById('fs_scene').textContent);
-  const postProg  = program(vsSrc, document.getElementById('fs_post' ).textContent);
+  // dotted-eighth ping-pong-ish delay
+  delaySend = ctx.createGain(); delaySend.gain.value=1;
+  const dl = ctx.createDelay(1); dl.delayTime.value=SIX*3;
+  const fb = ctx.createGain(); fb.gain.value=.42;
+  const df = ctx.createBiquadFilter(); df.type='lowpass'; df.frequency.value=3200;
+  delaySend.connect(dl); dl.connect(df); df.connect(fb); fb.connect(dl);
+  df.connect(master);
 
-  // fullscreen tri
-  const tri = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, tri);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-  function bindQuad(prog){
-    const pLoc = gl.getAttribLocation(prog, 'p');
-    gl.bindBuffer(gl.ARRAY_BUFFER, tri);
-    gl.enableVertexAttribArray(pLoc);
-    gl.vertexAttribPointer(pLoc, 2, gl.FLOAT, false, 0, 0);
+  // reverb
+  verbSend = ctx.createGain(); verbSend.gain.value=1;
+  const cv = ctx.createConvolver(); cv.buffer = makeImpulse(2.4, 3.2);
+  const vg = ctx.createGain(); vg.gain.value=.35;
+  verbSend.connect(cv); cv.connect(vg); vg.connect(master);
+}
+
+/* ---- instruments ---- */
+function kick(t){
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.frequency.setValueAtTime(160,t);
+  o.frequency.exponentialRampToValueAtTime(42,t+.11);
+  g.gain.setValueAtTime(1.0,t);
+  g.gain.exponentialRampToValueAtTime(.001,t+.42);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+.45);
+  const n=ctx.createBufferSource(); n.buffer=noiseBuf;
+  const hf=ctx.createBiquadFilter(); hf.type='highpass'; hf.frequency.value=2500;
+  const ng=ctx.createGain();
+  ng.gain.setValueAtTime(.35,t); ng.gain.exponentialRampToValueAtTime(.001,t+.02);
+  n.connect(hf); hf.connect(ng); ng.connect(master); n.start(t); n.stop(t+.03);
+}
+function hat(t, open){
+  const n=ctx.createBufferSource(); n.buffer=noiseBuf;
+  n.playbackRate.value=1.4;
+  const f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=8200;
+  const g=ctx.createGain();
+  const len = open? .22 : .045;
+  g.gain.setValueAtTime(open? .16:.11, t);
+  g.gain.exponentialRampToValueAtTime(.001, t+len);
+  n.connect(f); f.connect(g); g.connect(master); n.start(t); n.stop(t+len+.01);
+}
+function clap(t){
+  for(let i=0;i<3;i++){
+    const n=ctx.createBufferSource(); n.buffer=noiseBuf;
+    const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1900; f.Q.value=1.1;
+    const g=ctx.createGain();
+    const tt=t+i*.011;
+    g.gain.setValueAtTime(i<2? .18:.3, tt);
+    g.gain.exponentialRampToValueAtTime(.001, tt+(i<2? .03:.22));
+    n.connect(f); f.connect(g); g.connect(master);
+    const v=ctx.createGain(); v.gain.value=.5; g.connect(v); v.connect(verbSend);
+    n.start(tt); n.stop(tt+.3);
   }
-
-  // FBO for scene
-  let fbo = gl.createFramebuffer();
-  let tex = gl.createTexture();
-  function allocFBO(w, h){
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  }
-
-  function resize(){
-    const dpr = Math.min(window.devicePixelRatio||1, 1.5);
-    const w = Math.floor(innerWidth*dpr), h = Math.floor(innerHeight*dpr);
-    canvas.width=w; canvas.height=h;
-    allocFBO(w,h);
-  }
-  addEventListener('resize', resize);
-
-  // uniform locations
-  const U = (p, name) => gl.getUniformLocation(p, name);
-  const su = {
-    iRes:U(sceneProg,'iRes'), iTime:U(sceneProg,'iTime'),
-    iScene:U(sceneProg,'iScene'), iBeat:U(sceneProg,'iBeat'),
-    iBass:U(sceneProg,'iBass'), iMid:U(sceneProg,'iMid'),
-    iHigh:U(sceneProg,'iHigh'),
-  };
-  const pu = {
-    iTex:U(postProg,'iTex'), iRes:U(postProg,'iRes'),
-    iTime:U(postProg,'iTime'), iBeat:U(postProg,'iBeat'),
-    iHigh:U(postProg,'iHigh'),
-  };
-
-  // ============== Timeline ==============
-  // scenes: 0=boot, 1=city, 2=hyper, 3=fractal, 4=metal, 5=end
-  const timeline = [
-    { scene:0, dur: 7  },  // boot/glitch
-    { scene:1, dur: 22 },  // neon city
-    { scene:2, dur: 16 },  // hyperspace
-    { scene:3, dur: 22 },  // fractal
-    { scene:4, dur: 22 },  // liquid metal
-    { scene:5, dur: 18 },  // outro
-  ];
-  const TRANSITION = 2.0;
-  const totalDur = timeline.reduce((a,s)=>a+s.dur, 0);
-
-  function sceneAt(t){
-    let acc = 0;
-    for(let i=0;i<timeline.length;i++){
-      const seg = timeline[i];
-      if(t < acc + seg.dur){
-        const local = t - acc;
-        const tailStart = seg.dur - TRANSITION;
-        const next = timeline[i+1];
-        if(next && local > tailStart && next.scene === seg.scene+1){
-          return seg.scene + (local-tailStart)/TRANSITION;
-        }
-        return seg.scene;
-      }
-      acc += seg.dur;
-    }
-    return timeline[timeline.length-1].scene;
-  }
-
-  // ============== Audio (bigger arrangement + analyser) ==============
-  const BPM = 138;
-  const beatDur = 60/BPM;
-  let audioCtx, masterGain, analyser, freqData, startTime;
-  let bassS=0, midS=0, highS=0;
-
-  function envNote(type, freq, t, dur, gain, atk=0.005, rel=null){
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type=type; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain, t+atk);
-    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
-    o.connect(g); g.connect(masterGain);
-    o.start(t); o.stop(t+dur+0.05);
-    return o;
-  }
-  function kick(t){
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.frequency.setValueAtTime(170, t);
-    o.frequency.exponentialRampToValueAtTime(38, t+0.14);
-    g.gain.setValueAtTime(0.75, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t+0.22);
-    o.connect(g); g.connect(masterGain);
-    o.start(t); o.stop(t+0.25);
-  }
-  function snare(t){
-    const bufSize = 0.15 * audioCtx.sampleRate | 0;
-    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-    const d = buf.getChannelData(0);
-    for(let i=0;i<bufSize;i++) d[i] = (Math.random()*2-1) * (1 - i/bufSize);
-    const src = audioCtx.createBufferSource(); src.buffer = buf;
-    const bp = audioCtx.createBiquadFilter();
-    bp.type='bandpass'; bp.frequency.value=1800; bp.Q.value=0.9;
-    const g = audioCtx.createGain(); g.gain.value=0.25;
-    src.connect(bp); bp.connect(g); g.connect(masterGain);
-    src.start(t);
-  }
-  function hat(t, gain=0.06){
-    const bufSize = 0.04 * audioCtx.sampleRate | 0;
-    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-    const d = buf.getChannelData(0);
-    for(let i=0;i<bufSize;i++) d[i] = (Math.random()*2-1) * (1 - i/bufSize);
-    const src = audioCtx.createBufferSource(); src.buffer = buf;
-    const hp = audioCtx.createBiquadFilter();
-    hp.type='highpass'; hp.frequency.value=6000;
-    const g = audioCtx.createGain(); g.gain.value=gain;
-    src.connect(hp); hp.connect(g); g.connect(masterGain);
-    src.start(t);
-  }
-  function pad(t, dur, freq){
-    const o1 = envNote('sawtooth', freq, t, dur, 0.04, 0.4);
-    const o2 = envNote('sawtooth', freq*1.005, t, dur, 0.04, 0.4);
-    const o3 = envNote('sine', freq*0.5, t, dur, 0.05, 0.6);
-  }
-
-  function scheduleAudio(){
-    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.55;
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 512;
-    freqData = new Uint8Array(analyser.frequencyBinCount);
-    masterGain.connect(analyser);
-    analyser.connect(audioCtx.destination);
-
-    startTime = audioCtx.currentTime + 0.15;
-
-    // A minor: A C D E G — with chord changes
-    const scale = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33];
-    const chords = [
-      [55.00, 65.41, 82.41],  // Am
-      [55.00, 65.41, 82.41],  // Am
-      [73.42, 87.31, 110.00], // Dm
-      [61.74, 73.42, 98.00],  // C
-    ];
-    const bassLine = [55, 55, 73.42, 65.41, 55, 65.41, 73.42, 82.41];
-
-    const totalBeats = Math.ceil(totalDur/beatDur) + 8;
-    // intro silence for first 0.5 bars to let boot scene breathe
-    const dropIn = 0; // start at beat 0
-    for(let b=0; b<totalBeats; b++){
-      const t = startTime + b*beatDur;
-      const bar = Math.floor(b/4);
-      const sectionBeats = b - dropIn;
-
-      // Drums kick in after 4 beats (boot scene)
-      if(sectionBeats >= 4){
-        kick(t);
-        if(b%2===1) snare(t);
-        hat(t + beatDur*0.5);
-        if(sectionBeats >= 16) hat(t + beatDur*0.25, 0.04);
-        if(sectionBeats >= 16) hat(t + beatDur*0.75, 0.04);
-      }
-
-      // Bass
-      if(sectionBeats >= 4){
-        const bn = bassLine[b % bassLine.length];
-        envNote('sawtooth', bn, t, beatDur*0.95, 0.13, 0.005);
-        envNote('square',   bn*0.5, t, beatDur*0.95, 0.06, 0.005);
-      }
-
-      // Pads every 4 beats
-      if(b%4===0 && sectionBeats >= 0){
-        const ch = chords[bar % chords.length];
-        ch.forEach(f => pad(t, beatDur*4*1.05, f*2));
-      }
-
-      // Arp 4 per beat starting at section beat 8
-      if(sectionBeats >= 8){
-        for(let a=0;a<4;a++){
-          const n = scale[(b*4 + a*3) % scale.length];
-          envNote('square', n*2, t + a*beatDur/4, beatDur/4*0.9, 0.04);
-        }
-      }
-
-      // Lead phrase every 16 beats (4 bars)
-      if(sectionBeats >= 32 && b%16===0){
-        const phrase = [scale[4], scale[6], scale[5], scale[7], scale[6], scale[5], scale[4], scale[3]];
-        for(let i=0;i<phrase.length;i++){
-          envNote('triangle', phrase[i]*2, t + i*beatDur*0.5, beatDur*0.55, 0.07, 0.01);
-          envNote('sine',     phrase[i]*4, t + i*beatDur*0.5, beatDur*0.55, 0.03, 0.01);
-        }
-      }
+}
+function bass(t, midi){
+  const o=ctx.createOscillator(); o.type='sawtooth';
+  o.frequency.value=midi2f(midi);
+  const o2=ctx.createOscillator(); o2.type='square';
+  o2.frequency.value=midi2f(midi-12);
+  const f=ctx.createBiquadFilter(); f.type='lowpass'; f.Q.value=6;
+  f.frequency.setValueAtTime(950,t);
+  f.frequency.exponentialRampToValueAtTime(130,t+.20);
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(.23,t+.006);
+  g.gain.exponentialRampToValueAtTime(.001,t+.24);
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+  o.start(t); o2.start(t); o.stop(t+.26); o2.stop(t+.26);
+}
+function arp(t, midi, vel){
+  const o=ctx.createOscillator(); o.type='sawtooth';
+  o.frequency.value=midi2f(midi);
+  const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=2600+vel*3500; f.Q.value=3;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(.06*vel+.025,t+.004);
+  g.gain.exponentialRampToValueAtTime(.001,t+.17);
+  o.connect(f); f.connect(g); g.connect(master);
+  const s=ctx.createGain(); s.gain.value=.55; g.connect(s); s.connect(delaySend);
+  o.start(t); o.stop(t+.2);
+}
+function pad(t, midis, len, vol){
+  for(const m of midis){
+    for(const det of [-5,5]){
+      const o=ctx.createOscillator(); o.type='sawtooth';
+      o.frequency.value=midi2f(m); o.detune.value=det;
+      const f=ctx.createBiquadFilter(); f.type='lowpass';
+      f.frequency.setValueAtTime(420,t);
+      f.frequency.linearRampToValueAtTime(900,t+len*.6);
+      f.frequency.linearRampToValueAtTime(420,t+len);
+      const g=ctx.createGain();
+      g.gain.setValueAtTime(.0001,t);
+      g.gain.linearRampToValueAtTime(vol/midis.length,t+.5);
+      g.gain.setValueAtTime(vol/midis.length,t+len-.6);
+      g.gain.linearRampToValueAtTime(.0001,t+len);
+      o.connect(f); f.connect(g); g.connect(master);
+      const s=ctx.createGain(); s.gain.value=.4; g.connect(s); s.connect(verbSend);
+      o.start(t); o.stop(t+len+.05);
     }
   }
+}
+function riser(t, len){
+  const n=ctx.createBufferSource(); n.buffer=noiseBuf; n.loop=true;
+  const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.4;
+  f.frequency.setValueAtTime(180,t);
+  f.frequency.exponentialRampToValueAtTime(6500,t+len);
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.linearRampToValueAtTime(.22,t+len);
+  g.gain.setValueAtTime(.22,t+len);
+  g.gain.linearRampToValueAtTime(.0001,t+len+.05);
+  n.connect(f); f.connect(g); g.connect(master);
+  n.start(t); n.stop(t+len+.1);
+}
+function crash(t){
+  const n=ctx.createBufferSource(); n.buffer=noiseBuf;
+  const f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=4500;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(.3,t);
+  g.gain.exponentialRampToValueAtTime(.001,t+1.6);
+  n.connect(f); f.connect(g); g.connect(master);
+  const s=ctx.createGain(); s.gain.value=.7; g.connect(s); s.connect(verbSend);
+  n.start(t); n.stop(t+1.7);
+}
 
-  function readSpectrum(){
-    if(!analyser) return;
-    analyser.getByteFrequencyData(freqData);
-    // bands: bass 0..8, mid 8..40, high 40..120 (of 256 bins)
-    let bass=0, mid=0, high=0;
-    for(let i=2;i<10;i++)  bass += freqData[i];
-    for(let i=10;i<48;i++) mid  += freqData[i];
-    for(let i=48;i<140;i++) high += freqData[i];
-    bass /= (8*255); mid /= (38*255); high /= (92*255);
-    // smoothing
-    bassS = bassS*0.7 + bass*0.3;
-    midS  = midS *0.7 + mid *0.3;
-    highS = highS*0.6 + high*0.4;
+/* ---- sequencer ---- */
+const inRange=(b,a,z)=> b>=a && b<z;
+const drumsOn = b => inRange(b,8,32)||inRange(b,40,56);
+
+function scheduleStep(i){
+  const t = t0 + i*SIX;
+  const bar = i>>4, step = i&15;
+  if(bar>=64) return;
+  const ch = CHORDS[bar%4], root = ROOTS[bar%4];
+
+  // pads — whole demo, louder in breakdown/outro
+  if(step===0){
+    const vol = inRange(bar,32,40)||bar>=56 ? .16 : (bar<8? .14 : .09);
+    pad(t, ch, BAR*1.02, vol);
   }
-
-  // ============== UI: title cards + scroller ==============
-  const titleEl = document.getElementById('title');
-  const subEl = document.getElementById('sub');
-  const tagEl = document.getElementById('tag');
-  const credEl = document.getElementById('credits');
-  const scrollerEl = document.getElementById('scroller');
-
-  const greet =
-    "  *** HALCYON.EXE  -  A REAL-TIME PRODUCTION BY  V O I D *  -  ASSEMBLY 2030  -  COMBINED DEMO COMPO  ***   " +
-    "  THIRTY YEARS AFTER FUTURE//SHOCK WE ARE STILL HERE.  THE PARTY NEVER ENDED.  IT JUST GOT BIGGER MONITORS.   " +
-    "  GREETINGS:  FAIRLIGHT  ·  TPOLM  ·  CNCD  ·  ORANGE  ·  HAUJOBB  ·  CONSPIRACY  ·  MERCURY  ·  ANDROMEDA  ·  ASD  ·  STILL  ·  RGBA  ·  MFX  ·  EPSILON  ·  PORTAL PROCESS  ·  NEURAL.DRIFT  ·  LATENT_SPACE  ·  THE COLLECTIVE  ·  TRSI  ·  FARBRAUSCH  ·  ALCATRAZ   " +
-    "  CODE: ZEROCOOL    DIRECTION: VECTORDUDE    VISUALS: PIXELQUEEN    MUSIC: ADLIB_FREAK    ADDITIONAL SHADERS: GLITCHWITCH    LOGOS: NULLPOINTER   " +
-    "  EVERY PIXEL ON YOUR SCREEN IS COMPUTED IN REAL TIME.  NO PRERENDERED FRAMES.  NO VIDEO.  JUST MATH, MEMORY AND A LITTLE BIT OF NOISE.   " +
-    "  IF YOU CAN READ THIS THE SHADER PIPELINE IS WORKING. IF YOU CANNOT, WE APOLOGIZE FOR YOUR DRIVER.   " +
-    "  SHOUTS TO THE COMPO ORGANIZERS, THE SOUND ENGINEERS, THE LIGHT DUDES, AND EVERY SINGLE PERSON STILL AWAKE AT 4AM IN HARTWALL ARENA.   " +
-    "  KEEP THE SCENE ALIVE.  SEE YOU AT THE NEXT COMPO.  PRESS SPACE FOR FULLSCREEN, R TO RESTART.   ";
-  scrollerEl.textContent = greet.repeat(2);
-
-  let scrollerX = 0, scrollerW = 0;
-  function layoutScroller(){
-    scrollerEl.style.transform = 'translateX(0)';
-    scrollerW = scrollerEl.scrollWidth;
-    scrollerX = window.innerWidth;
+  // arp
+  if(bar>=4 && bar<62 && !(bar>=58 && step%2===1)){
+    const tones=[...ch, ...ch.map(m=>m+12)];
+    const idx=(step + ((bar&1)?3:0)) % tones.length;
+    const vel = step%4===0 ? 1 : .55;
+    arp(t, tones[idx]+12, vel*(inRange(bar,32,40)? .7:1));
   }
-  setTimeout(layoutScroller, 60);
-  addEventListener('resize', layoutScroller);
-
-  function fade(el, on){ el.style.opacity = on ? 1 : 0; }
-
-  // ============== Main loop ==============
-  let t0 = 0;
-  function frame(now){
-    if(!t0) t0 = now;
-    const t = (now - t0)/1000;
-
-    readSpectrum();
-
-    // beat envelope (kick)
-    const phase = (t/beatDur) % 1;
-    const beat = Math.max(0, 1-phase) * Math.max(0, 1-phase);
-
-    const sc = sceneAt(t);
-
-    // ----- pass 1: scene -> FBO -----
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.useProgram(sceneProg);
-    bindQuad(sceneProg);
-    gl.uniform2f(su.iRes, canvas.width, canvas.height);
-    gl.uniform1f(su.iTime, t);
-    gl.uniform1f(su.iScene, sc);
-    gl.uniform1f(su.iBeat, beat);
-    gl.uniform1f(su.iBass, Math.min(1, bassS*1.6));
-    gl.uniform1f(su.iMid,  Math.min(1, midS *1.8));
-    gl.uniform1f(su.iHigh, Math.min(1, highS*2.0));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-    // ----- pass 2: post -> screen -----
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.useProgram(postProg);
-    bindQuad(postProg);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.uniform1i(pu.iTex, 0);
-    gl.uniform2f(pu.iRes, canvas.width, canvas.height);
-    gl.uniform1f(pu.iTime, t);
-    gl.uniform1f(pu.iBeat, beat);
-    gl.uniform1f(pu.iHigh, Math.min(1, highS*2.0));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-    // ----- HTML overlays -----
-    // Title visible during boot scene (0..7s) and again at outro
-    const inBoot = t < 6.5;
-    fade(titleEl, inBoot);
-    fade(subEl, inBoot && t > 1.2);
-    fade(tagEl, inBoot && t > 2.2);
-    titleEl.style.transform = `scale(${1+beat*0.05}) translateY(${Math.sin(t*3)*4}px)`;
-
-    // credits during the metal scene tail + outro
-    const outroStart = totalDur - 18;
-    fade(credEl, t > outroStart && t < outroStart + 16);
-
-    // scroller scroll
-    scrollerX -= 180 * (1/60);
-    if(scrollerW && scrollerX < -scrollerW/2) scrollerX = window.innerWidth;
-    scrollerEl.style.transform =
-      `translateX(${scrollerX}px) skewY(${Math.sin(t*0.8)*2}deg) scaleY(${1+0.04*Math.sin(t*5)})`;
-
-    requestAnimationFrame(frame);
-  }
-
-  // ============== Start ==============
-  const startEl = document.getElementById('start');
-  let audioStarted = false;
-  function begin(){
-    startEl.remove();
-    resize();
-    layoutScroller();
-    try { scheduleAudio(); audioStarted = true; } catch(e){ console.warn('audio failed', e); }
-    requestAnimationFrame(frame);
-  }
-  startEl.addEventListener('click', begin);
-  addEventListener('keydown', (e) => {
-    if(!audioStarted && (e.key===' '||e.key==='Enter')){ begin(); return; }
-    if(e.key===' '){
-      if(!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-      else document.exitFullscreen?.();
+  // drums
+  if(drumsOn(bar)){
+    if(step%4===0) kick(t);
+    if((bar===31||bar===55) && step>=8 && step%2===0) kick(t+SIX); // fill
+    if(step%4===2) hat(t, step===14 && bar%2===1);
+    if(bar>=42 && step%2===1) hat(t,false);                        // 16th shaker
+    if(bar>=16 && (step===4||step===12)) clap(t);
+    if(step%2===0){
+      const off = (step===6)? 7 : (step===14? 12 : 0);
+      bass(t, root+off);
     }
-    if(e.key.toLowerCase()==='r'){
-      // hard restart: reset audio + clock
-      if(audioCtx){ audioCtx.close(); audioStarted=false; }
-      t0 = 0;
-      try { scheduleAudio(); audioStarted = true; } catch(e){}
-    }
-  });
-})();
+  }
+  // transitions
+  if(step===0 && (bar===7||bar===37)) riser(t, BAR*(bar===7?1:3));
+  if(step===0 && (bar===8||bar===16||bar===40)) crash(t);
+}
+
+let nextStep=0, seqTimer=null;
+function pump(){
+  while(t0 + nextStep*SIX < ctx.currentTime + .18 && nextStep < 64*16){
+    scheduleStep(nextStep++);
+  }
+}
+
+/* ---------------- timeline / captions ---------------- */
+const capEl = document.getElementById('capEl');
+const CAPS = [
+  [ 2.0, 'anthropic presents', 3.2, true],
+  [ 6.0, 'resonance', 5.0, false],
+  [11.5, 'one file · no precalc · 2030', 3.5, true],
+  [17.5, 'descent', 3.0, true],
+  [40.5, 'the gyroid cathedral', 3.5, true],
+  [62.5, 'infinite recursion', 3.0, true],
+  [78.0, 'greetings fly to', 2.6, true],
+  [81.0, 'farbrausch · asd · conspiracy', 3.0, true],
+  [84.4, 'fairlight · mercury · logicoma', 3.0, true],
+  [87.8, 'tbl · andromeda · still', 3.0, true],
+  [91.2, 'and everyone at the party place', 3.2, true],
+  [107.5, 'code · gfx · music — claude', 3.6, true],
+  [111.5, 'made with curiosity', 3.4, true],
+  [115.5, 'see you in the future', 3.4, true],
+];
+let capIdx=0, capHideAt=-1;
+function updateCaps(mt){
+  if(capIdx<CAPS.length && mt>=CAPS[capIdx][0]){
+    const [,txt,dur,small]=CAPS[capIdx];
+    capEl.className='cap'+(small?' small':'');
+    capEl.textContent=txt;
+    void capEl.offsetWidth;            // restart transition
+    capEl.classList.add('show');
+    capHideAt=CAPS[capIdx][0]+dur;
+    capIdx++;
+  }
+  if(capHideAt>0 && mt>=capHideAt){ capEl.classList.remove('show'); capHideAt=-1; }
+}
+
+/* energy curve per bar for visuals */
+function energyAt(bar){
+  if(bar<4) return .15;
+  if(bar<8) return .35;
+  if(bar<16) return .6;
+  if(bar<32) return .8;
+  if(bar<40) return .4;
+  if(bar<56) return 1.0;
+  return .3;
+}
+const FLASHES=[8*BAR,16*BAR,40*BAR];
+
+/* ---------------- main loop ---------------- */
+const barEl=document.getElementById('bar');
+let ended=false;
+function frame(){
+  if(!running) return;
+  requestAnimationFrame(frame);
+  resize();
+  pump();
+  const mt = Math.max(0, ctx.currentTime - t0);
+  const beats = mt/SPB, bar = beats/4;
+
+  let kickEnv = drumsOn(Math.floor(bar)) ? Math.exp(-(beats%1)*6.5) : 0;
+  const energy = energyAt(Math.floor(bar)) + 0.0;
+  let flash=0;
+  for(const ft of FLASHES){ const dt=mt-ft; if(dt>=0) flash=Math.max(flash,Math.exp(-dt*3.2)); }
+
+  gl.uniform2f(uni.uRes, canvas.width, canvas.height);
+  gl.uniform1f(uni.uTime, mt);
+  gl.uniform1f(uni.uKick, kickEnv);
+  gl.uniform1f(uni.uEnergy, energy);
+  gl.uniform1f(uni.uBeat, beats%1);
+  gl.uniform1f(uni.uFlash, flash);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  updateCaps(mt);
+  barEl.style.width=Math.min(100, mt/DUR*100)+'%';
+
+  if(mt>=DUR && !ended){
+    ended=true;
+    document.getElementById('end').classList.add('show');
+    setTimeout(()=>{ try{ctx.close();}catch(e){} running=false; }, 1200);
+  }
+}
+
+/* ---------------- boot ---------------- */
+function start(){
+  try{ initGL(); }catch(e){ alert('Shader error:\n'+e.message); return; }
+  initAudio();
+  ctx.resume();
+  t0 = ctx.currentTime + .25;
+  running = true;
+  document.getElementById('start').classList.add('hidden');
+  resize();
+  requestAnimationFrame(frame);
+}
+document.getElementById('startBtn').addEventListener('click', start);
+addEventListener('keydown', e=>{
+  if(e.key==='f'||e.key==='F'){
+    if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+    else document.exitFullscreen();
+  }
+});
 </script>
 </body>
 </html>
